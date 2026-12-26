@@ -142,6 +142,16 @@ dialog a{color:var(--green)}
 #item .network+button{font-size:13px;padding:6px 12px}
 @media(min-width:901px){#activities{grid-template-columns:repeat(3,minmax(0,1fr))}.activity .art{width:clamp(54px,8vh,76px)}}
 @media(max-width:760px),(max-height:540px){#item .network{width:min(100%,16dvh)}#item .network+button{font-size:11px;padding:4px}}
+#nearbyPlaces{width:min(94%,460px);padding:16px;max-height:90dvh}
+#nearbyPlaces[open]{display:flex;flex-direction:column;gap:12px}
+#nearbyPlaces .row{display:flex;gap:12px;align-items:center}
+#nearbyPlaces img{width:52px;border-radius:4px;box-shadow:0 0 0 1px var(--rule)}
+#nearbyPlaces small{color:var(--slate)}
+#nearbyList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;overflow:auto;overscroll-behavior:contain;max-height:48dvh;padding:2px;touch-action:pan-y}
+#nearbyList button{min-height:56px;display:flex;gap:7px;align-items:center;padding:7px;text-align:left;font-size:14px;overflow-wrap:anywhere;line-height:1.25}
+#nearbyList canvas{width:32px;flex:none}
+#returnMap{min-height:46px;color:var(--green);background:#eef6f2}
+@media(max-height:440px){#nearbyPlaces{padding:10px;gap:6px!important;width:min(95%,650px)}#nearbyPlaces small{display:none}#nearbyList{grid-template-columns:repeat(3,minmax(0,1fr))}#nearbyList button{min-height:48px}}
 </style>
 </head>
 <body>
@@ -171,11 +181,17 @@ dialog a{color:var(--green)}
 <section id="summary" hidden><div class="eyebrow">Round complete</div><h1 id="result"></h1><h2>Correct on the first try</h2><p id="reviewtext"></p><div class="row"><button id="newround">New round</button><button class="go" id="retry">Retry missed cards</button></div></section>
 </main>
 <canvas id="drag" hidden></canvas>
+<dialog id="nearbyPlaces" aria-labelledby="nearbyHeading">
+<div class="row"><span id="nearbyFlag"></span><div><h2 id="nearbyHeading">Nearby countries</h2><small>Tap a country to place the flag.</small></div></div>
+<div id="nearbyList"></div>
+<button id="returnMap" autofocus>Back to map</button>
+</dialog>
 <dialog id="instructions">
 <h2>How to play</h2>
 <p>Pick an activity, map and round length. Drag pictures, flags or pieces onto the map. You can also click or tap the destination directly. For country names, select the named country. For Subway maps, study the diagram and select a city dot. Hover for city names or zoom in to see the locations more precisely.</p>
 <p><b>Map controls</b> · Drag to pan or rotate the globe. Pinch, scroll or use + and − to zoom. Drag the globe upward to find Antarctica. Use the arrow keys to move.</p>
 <p><b>Auto lens</b> · Pause near a tiny country or hold a finger there. Move within the circle to select a shape, then release. Move outside to close. Press M to toggle.</p>
+<p><b>Flags on touchscreens</b> · Drag near a small country to preview it above or beside your finger. Lift or tap near a border to choose between nearby places. Back to map costs no points. Turn Lens off for precise drops only.</p>
 <p><b>Practice</b> · Hints progress from a clue to possible locations. Skip sends a card to the back once. Skipping the final card sends it to review. Only unaided first tries score. Enter continues and Escape returns to setup.</p>
 <p class="muted" id="credits"></p>
 <p class="muted">Study maps use simplified boundaries. Artwork is illustrative. Antarctica uses an unofficial emblem. <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> · <a href="https://github.com/lipis/flag-icons" target="_blank" rel="noopener">flag-icons</a></p>
@@ -567,7 +583,18 @@ function layers(v){
 }
 function render(v){
  updateView(v);v.base=canvas(v.w,v.h);v.x=v.base.getContext('2d');v.x.lineJoin='round';
- drawLand(v);layers(v)
+ drawLand(v);layers(v);
+ if(mode===0&&!v.detail){
+  // A narrow country can be difficult to touch even at a fairly large map scale.
+  v.touchSpots=new Map();
+  for(let k of g.valid){
+   let ll=center(k),pt=proj(v,ll),b=v.boxes[codes.indexOf(k)];
+   if(!visible(v,pt))continue;
+   let span=b?Math.min(b[2]-b[0]+1,b[3]-b[1]+1):0;
+   let size=Math.sqrt(P[k].area)*metric(v);
+   if(span<36||size<38||v.pins.some(a=>a.k===k))v.touchSpots.set(k,{pt,ll,key:k})
+  }
+ }
 }
 function pick(v,p){
  if(!visible(v,p))return null;
@@ -638,7 +665,7 @@ function marks(x,v){
 function paint(){
  if(!g||!view?.base||$('play').hidden)return;
  ctx.drawImage(view.base,0,0);
- if(g.solved||(!lens&&mode!==2))highlight(ctx,view,g.solved?g.k:hover);
+ if(g.solved||((!lens||lens.floating)&&mode!==2))highlight(ctx,view,g.solved?g.k:hover);
  marks(ctx,view);
  if(mode===8&&!g.solved&&hover){
   let pt=view.pins.find(a=>a.k===hover)?.pt;
@@ -651,11 +678,16 @@ function paint(){
  }
  if(lens){
   let [x,y]=lens.anchor,r=lens.w/2;
+  if(lens.floating){
+   let pt=lens.source.pt;
+   ctx.save();ctx.strokeStyle='#164b49';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(...pt);ctx.lineTo(x,y);ctx.stroke();ctx.restore();
+   circle(ctx,pt,11,null,'white',4);circle(ctx,pt,11,null,'#164b49',2)
+  }
   ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,2*PI);ctx.clip();ctx.translate(x-r,y-r);ctx.drawImage(lens.base,0,0);
-  if(mode!==2)highlight(ctx,lens,hover);marks(ctx,lens);ctx.restore();
+  if(mode!==2)highlight(ctx,lens,lens.floating?lens.focus:hover);marks(ctx,lens);ctx.restore();
   circle(ctx,lens.anchor,r-2,null,'#153e40',4);circle(ctx,lens.anchor,r-5,null,'#fff',2);
-  let left=clamp(x-44,0,view.w-88),top=clamp(y+r+20<view.h?y+r-10:y-r-12,2,view.h-26);
-  ctx.fillStyle='#143a3d';ctx.beginPath();ctx.roundRect(left,top,88,23,10);ctx.fill();ctx.font='600 12px system-ui';ctx.fillStyle='white';ctx.textAlign='center';ctx.fillText('Lens '+(lens.s/metric(view)).toFixed(1)+'×',left+44,top+16)
+  let width=lens.floating?158:88,left=clamp(x-width/2,0,view.w-width),top=clamp(y+r+20<view.h?y+r-10:y-r-12,2,view.h-26);
+  ctx.fillStyle='#143a3d';ctx.beginPath();ctx.roundRect(left,top,width,23,10);ctx.fill();ctx.font='600 12px system-ui';ctx.fillStyle='white';ctx.textAlign='center';ctx.fillText(lens.floating?'Lift to place or choose':'Lens '+(lens.s/metric(view)).toFixed(1)+'×',left+width/2,top+16)
  }
  $('mapname').textContent=reg[region]+'   ·   '+view.z.toFixed(1)+'×'
 }
@@ -696,12 +728,16 @@ function nearby(p){
  let best=Infinity,spot;
  for(let a of view.hot){let d=dist(p,a.pt);if(d<best&&d<a.r){spot=a;best=d}}return spot
 }
-function insideLens(p){return lens&&dist(p,lens.anchor)<lens.w/2}
+function insideLens(p){return lens&&!lens.floating&&dist(p,lens.anchor)<lens.w/2}
 function local(v,p){return v===lens?[p[0]-v.anchor[0]+v.w/2,p[1]-v.anchor[1]+v.h/2]:p}
 function openLens(){
  lensTimer=null;
  if(!g||g.solved||!lensOn||!lensPos||!visible(view,lensPos))return;
  let spot=nearby(lensPos);if(!spot)return;
+ lens=makeLens(spot);if(!lens)return;
+ hover=pick(lens,local(lens,lensPos));paint();if(dragging&&lastPointer)ghost(lastPointer)
+}
+function makeLens(spot,floating=false){
  let {pt,ll,key}=spot,orig=metric(view),aspect=1/Math.max(.42,Math.cos(ll[1]*R)),target=orig>=6?46:19;
  if(key){
   let size=Math.sqrt(P[key].area);target=62/Math.max(.005,size);
@@ -713,17 +749,84 @@ function openLens(){
   }
  }
  let group=D.lensGroups[key],r=Math.min(group?.radius||120,Math.floor(Math.min(view.w,view.h)*(group ? .44 : .34)));
+ if(floating)r=Math.min(r,group?104:86,Math.floor(Math.min(view.w,view.h)*.27));
  let scale=Math.max(orig*2.6,Math.min(target,13000)*r/120);
  if(group){
   ll=group.point;aspect=1/Math.cos(ll[1]*R);scale=.89*r/group.extent;
-  if(scale<=orig)return
+  if(scale<=orig&&!floating)return
  }
  let anchor=pt.map((a,i)=>clamp(a,r+1,(i?view.h:view.w)-r-1));
- lens={detail:true,anchor,source:spot,focus:key,lon:ll[0],lat:ll[1],wrap:true,w:2*r,h:2*r,z:1,scale,aspect};
- render(lens);hover=pick(lens,local(lens,lensPos));paint();if(dragging&&lastPointer)ghost(lastPointer)
+ let detail={detail:true,floating,anchor,source:spot,focus:key,lon:ll[0],lat:ll[1],wrap:true,w:2*r,h:2*r,z:1,scale,aspect};
+ render(detail);return detail
 }
+// The preview is offset from the contact point. Never remap the finger into
+// that preview, even when it moves to make room at an edge of the screen.
+function flagReach(){
+ return clamp(19+metric(view)*5,24,48)
+}
+function flagPreview(p){
+ let k=visible(view,p)?pick(view,p):null,spot,best=flagReach();
+ if(visible(view,p)){
+  spot=view.touchSpots.get(k);
+  if(!spot)for(let a of view.touchSpots.values()){
+   let d=dist(p,a.pt);if(d<best){best=d;spot=a}
+  }
+ }
+ let changed=hover!==k;hover=k;
+ if(spot!==lens?.source||lens&&!lens.floating){
+  closeLens();changed=true;
+  if(spot)lens=makeLens(spot,true)
+ }
+ if(lens){
+  let r=lens.w/2,[x,y]=p,gap=r+64;
+  let anchor=[[x,y-gap],[x,y+gap],[x+gap,y],[x-gap,y]].map(q=>q.map((a,i)=>clamp(a,r+2,(i?view.h:view.w)-r-2)));
+  lens.anchor=anchor.find(q=>dist(q,p)>=gap-2)||anchor.sort((a,b)=>dist(b,p)-dist(a,p))[0];
+  changed=true
+ }
+ if(changed)paint()
+}
+function flagOptions(p,direct){
+ // Distance to the nearest visible coastline or border, plus reference
+ // points for islands smaller than one pixel.
+ let reach=flagReach(),scores=new Map(),[x,y]=p;
+ function include(k,d){
+  if(d<=reach&&d<(scores.get(k)??Infinity))scores.set(k,d)
+ }
+ for(let a of view.touchSpots.values())include(a.key,dist(p,a.pt));
+ let x0=Math.max(0,Math.floor(x-reach)),x1=Math.min(view.w-1,x+reach);
+ let y0=Math.max(0,Math.floor(y-reach)),y1=Math.min(view.h-1,y+reach);
+ for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){
+  let key=codes[view.ids[j*view.w+i]];if(!key||!g.valid.has(key))continue;
+  let d2=(i+.5-x)**2+(j+.5-y)**2;
+  if(d2<=(scores.get(key)??reach)**2)include(key,Math.sqrt(d2))
+ }
+ if(direct)include(direct,-1);
+ let choices=[...scores.keys()].sort((a,b)=>scores.get(a)-scores.get(b));
+ if(!choices.some(k=>view.touchSpots.has(k)))return [];
+ // Keep the tapped shape and preview. In dense clusters also retain the
+ // requested country, but only when its footprint passed the same test.
+ let result=new Set();
+ for(let k of [direct,lens?.focus,g.k,...choices]){
+  if(scores.has(k))result.add(k);
+  if(result.size===6)break
+ }
+ return [...result].sort((a,b)=>P[a].name.localeCompare(P[b].name))
+}
+function chooseFlagPlace(choices){
+ let dialog=$('nearbyPlaces'),list=$('nearbyList');
+ $('nearbyFlag').replaceChildren(g.img.cloneNode());list.replaceChildren();
+ function add(k){
+  let b=el('button');b.type='button';b.dataset.place=k;
+  b.append(pieceImage(k,96,96),el('span',P[k].name));
+  b.onclick=()=>{dialog.close();answer(k)};list.append(b)
+ }
+ choices.forEach(add);
+ dialog.showModal();list.scrollTop=0
+}
+$('returnMap').onclick=()=>$('nearbyPlaces').close();
 function track(p,touch=false){
  if(!g||g.solved||!view)return;
+ if(touch&&mode===0&&lensOn){flagPreview(p);return}
  let changed=false;
  if(lens&&!insideLens(p)){closeLens();changed=true}
  if(lensOn&&mode!==6&&mode!==8){
@@ -735,13 +838,19 @@ function track(p,touch=false){
  }
  let v=lens||view,k=pick(v,local(v,p));if(hover!==k||changed){hover=k;paint()}
 }
-function drop(p){
+function drop(p,touch=false){
  if(!g||g.solved||!visible(view,p))return;
  let v=insideLens(p)?lens:view,q=local(v,p),k=pick(v,q);
  if(k==null&&v===lens&&v.focus&&dist(p,v.source.pt)<8)k=v.focus;
  if(g.candidates.length){
   let nearest=g.candidates.map((ll,i)=>[marker(v,ll),i]).filter(([a])=>a).map(([a,i])=>[dist(a,q),i]).sort((a,b)=>a[0]-b[0])[0];
   if(nearest?.[0]<=13){if(nearest[1]===0)k=g.k;else if(k==null){feedback('Try another orange circle.',true);return}}
+ }
+ if(touch&&mode===0&&lensOn&&k!==g.k){
+  let choices=flagOptions(p,k);
+  if(choices.length>1||(!k&&choices.length)){
+   closeLens();hover=null;paint();chooseFlagPlace(choices);return
+  }
  }
  if(mode===2){
   let target=proj(v,g.point),ocean=region==='OC',radius=clamp(9+Math.sqrt(g.obj.area)*v.s*.14,ocean?24:11,28),pad=ocean?14:7;
@@ -757,6 +866,7 @@ function drop(p){
 }
 function ghost(e){
  let c=$('drag'),x=c.getContext('2d'),v=lens||view,offX=12,offY=12;c.hidden=false;
+ if(lens?.floating&&e.pointerType==='touch'){c.hidden=true;return}
  if(mode===2){
   let halfX=Math.min(740,v.w),halfY=Math.min(570,v.h);
   c.width=2*halfX;c.height=2*halfY;offX=-halfX;offY=-halfY;
@@ -785,6 +895,7 @@ const pointers=new Map();
 let origin,moved=false,pinch=0,hold=false;
 function pos(e){let r=C.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
 function clearInput(){
+ if($('nearbyPlaces').open)$('nearbyPlaces').close();
  closeLens();pointers.clear();dragging=false;origin=null;pinch=0;moved=false;hold=false;hover=null;lastPointer=null;$('drag').hidden=true
 }
 $('item').onpointerdown=e=>{
@@ -795,7 +906,7 @@ $('item').onpointermove=e=>{
  if(dragging!==e.pointerId)return;lastPointer=e;track(pos(e),e.pointerType==='touch');ghost(e)
 };
 $('item').onpointerup=e=>{
- if(dragging!==e.pointerId)return;dragging=false;$('drag').hidden=true;drop(pos(e));
+ if(dragging!==e.pointerId)return;dragging=false;$('drag').hidden=true;drop(pos(e),e.pointerType==='touch');
  if(!g.solved){closeLens();hover=null;paint()}
 };
 function cancel(){clearInput();paint()}
@@ -815,7 +926,7 @@ C.onpointermove=e=>{
  if(pointers.size>1){
   let [a,b]=pointers.values(),d=dist(a,b);if(pinch>5&&d>5)zoom(d/pinch,[(a[0]+b[0])/2,(a[1]+b[1])/2]);pinch=d;return
  }
- if(lens&&e.pointerType==='touch')hold=true;
+ if(lens&&!lens.floating&&e.pointerType==='touch')hold=true;
  if(hold){moved=true;track(p,true);return}
  if(moved||dist(p,origin)>5){moved=true;pan(p[0]-prev[0],p[1]-prev[1])}
 };
@@ -823,7 +934,7 @@ C.onpointerup=e=>{
  if(!pointers.has(e.pointerId))return;
  pointers.delete(e.pointerId);
  if(!pointers.size){
-  if(!moved||hold)drop(pos(e));
+  if(!moved||hold)drop(pos(e),e.pointerType==='touch');
   if(e.pointerType==='touch'){closeLens();hover=null;paint()}
   hold=false;moved=false;pinch=0
  }
@@ -837,7 +948,7 @@ $('begin').onclick=()=>start();$('exit').onclick=home;$('next').onclick=next;$('
 $('newround').onclick=()=>start();$('retry').onclick=()=>g.miss.length?start(g.miss):home();
 $('help').onclick=()=>$('instructions').showModal();$('closeHelp').onclick=()=>$('instructions').close();
 document.addEventListener('keydown',e=>{
- if($('routeZoom').open||$('instructions').open||!g)return;
+ if($('nearbyPlaces').open||$('routeZoom').open||$('instructions').open||!g)return;
  if(e.key==='Escape'){home();return}
  if($('play').hidden)return;
  if(e.key==='Enter'&&g.solved){e.preventDefault();next();return}

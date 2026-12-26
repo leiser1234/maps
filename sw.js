@@ -1,4 +1,4 @@
-const cacheName='terra-atlas-web-9F0C49680C0B-9B6223508DD1-D0F840BD3D13';
+const cacheName='terra-atlas-web-4CB7A498E730-9B6223508DD1-07705398A67E';
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(cacheName);
  await cache.addAll(['./index.html','./TerraAtlas.json']);
