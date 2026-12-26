@@ -135,6 +135,13 @@ dialog a{color:var(--green)}
  #item .name{font-size:16px;padding:8px}#item b,#feedback{font-size:12px}#feedback{padding:3px 0;border:0}#progress,#progress span{font-size:11px}
  #prompt{font-size:16px;text-align:center}#buttons button,#tools button{font-size:12px;padding:6px}#bar,#tools span{display:none}
 }
+#routeZoom{width:fit-content;padding:16px;text-align:center;border-radius:18px;background:#fff}
+#routeLarge canvas{width:min(78vw,70dvh);display:block}
+#item:has(.network){touch-action:auto;cursor:default!important;gap:5px}
+#item .network{width:min(100%,32vh);aspect-ratio:1;max-height:none;object-fit:contain}
+#item .network+button{font-size:13px;padding:6px 12px}
+@media(min-width:901px){#activities{grid-template-columns:repeat(3,minmax(0,1fr))}.activity .art{width:clamp(54px,8vh,76px)}}
+@media(max-width:760px),(max-height:540px){#item .network{width:min(100%,16dvh)}#item .network+button{font-size:11px;padding:4px}}
 </style>
 </head>
 <body>
@@ -166,7 +173,7 @@ dialog a{color:var(--green)}
 <canvas id="drag" hidden></canvas>
 <dialog id="instructions">
 <h2>How to play</h2>
-<p>Pick an activity, map and round length. Drag pictures, flags or pieces onto the map. You can also click or tap the destination directly. For country names, select the named country.</p>
+<p>Pick an activity, map and round length. Drag pictures, flags or pieces onto the map. You can also click or tap the destination directly. For country names, select the named country. For Subway maps, study the diagram and select a city dot. Hover for city names or zoom in to see the locations more precisely.</p>
 <p><b>Map controls</b> · Drag to pan or rotate the globe. Pinch, scroll or use + and − to zoom. Drag the globe upward to find Antarctica. Use the arrow keys to move.</p>
 <p><b>Auto lens</b> · Pause near a tiny country or hold a finger there. Move within the circle to select a shape, then release. Move outside to close. Press M to toggle.</p>
 <p><b>Practice</b> · Hints progress from a clue to possible locations. Skip sends a card to the back once. Skipping the final card sends it to review. Only unaided first tries score. Enter continues and Escape returns to setup.</p>
@@ -185,9 +192,9 @@ function button(box,text,active,action,cls){let b=el('button',text,cls);b.setAtt
 const reg={World:'World map',Globe:'Globe',NA:'N. America',CAmer:'Central America',Carib:'Caribbean',SA:'S. America',EU:'Europe',AS:'Asia',AF:'Africa',OC:'Oceania',USA:'US cities'};
 const bounds={World:[-180,-60,180,85],NA:[-172,13,-10,85],CAmer:[-93,6,-76,19],Carib:[-86,9,-58,28],USA:[-126,24,-66,50],SA:[-84,-57,-32,14],AF:[-27,-36,57,39],AS:[24,-12,181,80],EU:[-26,34,62,72],OC:[110,-49,207,11]};
 const types={Rivers:'#147ba5',Ranges:'#855347',Lakes:'#334ba4',Deserts:'#ce7b1f',Volcanoes:'#c74632'};
-const sets={4:'landmarks',5:'towers',6:'skyline',7:'government'};
-const desc=['Match flags to countries','Find the named place','Fit the missing pieces','Rivers, lakes and more','Place famous sights','Match towers to countries','Find the right city','Parliaments and palaces'];
-const how=['Drag a flag to see it fill the country. Drop it or tap to answer.','Find the named country. Hover or hold near a small place to magnify it.','Drag the outline onto the map. The piece scales and snaps into place.','Drop or tap a marker, river or shaded mountain range.','Match a landmark to its country.','Match the tower to its country.','Place the building on a city dot.','Match a parliament or palace to its country.'];
+const sets={4:'landmarks',5:'towers',6:'skyline',7:'government',8:'subways'};
+const desc=['Match flags to countries','Find the named place','Fit the missing pieces','Rivers, lakes and more','Place famous sights','Match towers to countries','Find the right city','Parliaments and palaces','Match a network to its city'];
+const how=['Drag a flag to see it fill the country. Drop it or tap to answer.','Find the named country. Hover or hold near a small place to magnify it.','Drag the outline onto the map. The piece scales and snaps into place.','Drop or tap a marker, river or shaded mountain range.','Match a landmark to its country.','Match the tower to its country.','Place the building on a city dot.','Match a parliament or palace to its country.','Select the city dot for this network. Zoom in to separate nearby cities.'];
 const keys=Object.keys,vals=Object.values,entries=Object.entries;
 let D,P,codes,mode=0,region='World',lastRegion='World',count=10,named=true,guides=true,lensOn=true,kinds=new Set(keys(types)),g=null,view,lens=null,hover=null,dragging=false,ready='Loading',texture,geometry;
 function image(src,png=false){let im=new Image();im.draggable=false;im.alt='';im.src='data:image/'+(png?'png':'jpeg')+';base64,'+src;return im}
@@ -195,7 +202,7 @@ function inRegion(k){return region==='Globe'||region==='World'&&k!=='AQ'||P[k].m
 function center(k){return k==='RU'&&region==='EU'?[41,56]:k==='RU'&&region==='AS'?[100,62]:P[k].point}
 function pool(){
  if(mode===3)return D.features.map((v,i)=>i).filter(i=>{let f=D.features[i];return kinds.has(f.kind)&&(region==='Globe'||region==='World'&&f.region!=='AQ'||f.map===region)});
- if(sets[mode])return D[sets[mode]].map((v,i)=>i).filter(i=>mode===6||inRegion(D[sets[mode]][i].place));
+ if(sets[mode])return D[sets[mode]].map((v,i)=>i).filter(i=>mode===6||mode===8||inRegion(D[sets[mode]][i].place));
  return keys(P).filter(inRegion)
 }
 function page(id){
@@ -211,9 +218,9 @@ function choose(m){
 }
 function settings(){
  [...$('activities').children].forEach((b,i)=>b.setAttribute('aria-pressed',mode===i));
- let maps=mode===6?['USA']:mode>=5?['World','Globe']:keys(reg).slice(mode===2?2:0,-1);
+ let maps=mode===6?['USA']:mode===8?['World']:mode>=5?['World','Globe']:keys(reg).slice(mode===2?2:0,-1);
  $('maps').replaceChildren();for(let k of maps)button($('maps'),reg[k],region===k,()=>{region=k;settings()});
- $('mapnote').textContent=({NA:'Canada, Greenland, Mexico and the US',CAmer:'Seven countries from Belize to Panama',Carib:'Thirteen island countries',USA:'21 US city markers'})[region]||(mode===2?'Choose a region for the puzzle.':'Antarctica is on the globe only.');
+ $('mapnote').textContent=mode===8?'22 cities · Zoom to separate nearby dots':({NA:'Canada, Greenland, Mexico and the US',CAmer:'Seven countries from Belize to Panama',Carib:'Thirteen island countries',USA:'21 US city markers'})[region]||(mode===2?'Choose a region for the puzzle.':'Antarctica is on the globe only.');
  let o=$('options');o.replaceChildren();
  if(mode===2){
   for(let [t,on,fn] of [['Country names',named,()=>named=true],['Outlines only',!named,()=>named=false],['Faint borders',guides,()=>guides=true],['No borders',!guides,()=>guides=false]])button(o,t,on,()=>{fn();settings()})
@@ -223,17 +230,28 @@ function settings(){
  $('length').replaceChildren();for(let n of [5,10,25,0])button($('length'),n||'All',count===n,()=>{count=n;settings()});
  let size=pool().length;$('available').textContent=size?Math.min(count||size,size)+' of '+size+' cards':'Choose an available feature.';$('begin').disabled=!size
 }
+function routeDiagram(card){
+ let c=canvas(900,900),x=c.getContext('2d');c.className='network';
+ c.setAttribute('role','img');c.setAttribute('aria-label','Unlabeled subway network');
+ x.scale(9,9);x.lineCap=x.lineJoin='round';x.lineWidth=card.routes.length>11?2.1:2.7;
+ for(let [color,coords] of card.routes){
+  x.beginPath();x.strokeStyle=color;
+  for(let i=0;i<coords.length;i+=2)x.lineTo(coords[i],coords[i+1]);
+  x.stroke()
+ }
+ return c
+}
 function init(db){
- if(!db.detail||!db.features?.some(o=>o.footprint))throw Error('Select TerraAtlas.json from version 1.2.');
+ if(!db.subways||!db.lensGroups||!db.detail||!db.features?.some(o=>o.footprint))throw Error('Select TerraAtlas.json from version 1.3.');
  D=db;P=D.places;codes=['',...keys(P)];geometry=prepare();
  $('hero').style.backgroundImage='linear-gradient(90deg,rgba(5,40,43,.92),rgba(7,43,45,.63) 30%,transparent 72%),url('+image(D.cover).src+')';
- $('counts').textContent=keys(P).length+' places   ·   '+D.features.length+' physical features   ·   '+vals(sets).reduce((s,k)=>s+D[k].length,0)+' illustrated cards';
+ $('counts').textContent=keys(P).length+' places   ·   '+D.features.length+' physical features   ·   '+vals(sets).slice(0,4).reduce((s,k)=>s+D[k].length,0)+' illustrations   ·   22 subway maps';
  $('credits').textContent='World edition '+D.version+' · '+D.credits.terrain;
  $('activities').replaceChildren();
  D.activities.forEach((name,i)=>{
   let b=button($('activities'),'',false,()=>choose(i),'activity'),art=el('div',null,'art');
   let items=i>=5?D[sets[i]]:D.landmarks;
-  art.style.backgroundImage='url('+image(items[[11,8,77,76,3,0,5,0][i]].jpeg).src+')';
+  if(i===8)art.append(routeDiagram(D.subways[10]));else art.style.backgroundImage='url('+image(items[[11,8,77,76,3,0,5,0][i]].jpeg).src+')';
   if(i===0)art.append(image(P.SE.png,true));if(i===2)art.append(pieceImage('BR',150,150));
   let copy=el('div');copy.append(el('b',name),el('small',desc[i]));b.append(art,copy)
  });
@@ -247,19 +265,22 @@ function start(review){
  page('play');loadCard()
 }
 function loadCard(){
- clearInput();let i=g.q[g.at],card=sets[mode]?D[sets[mode]][i]:null,k=card?card.place:i,obj=mode===3?D.features[k]:mode===6?D.cities[k]:P[k];
- Object.assign(g,{i,card,k,obj,point:mode===3||mode===6?obj.point:center(k),used:g.deferred.has(i),hints:g.deferred.get(i)||0,solved:false,candidates:[],img:null});
+ clearInput();let i=g.q[g.at],card=sets[mode]?D[sets[mode]][i]:null,k=card?card.place:i,obj=mode===3?D.features[k]:mode===6?D.cities[k]:mode===8?card:P[k];
+ Object.assign(g,{i,card,k,obj,point:mode===3||mode===6||mode===8?obj.point:center(k),used:g.deferred.has(i),hints:g.deferred.get(i)||0,solved:false,candidates:[],img:null});
  $('roundtitle').textContent=D.activities[mode];$('cardno').textContent='Card '+(g.at+1)+' / '+g.q.length;
  $('filled').style.width=(g.at+1)*100/g.q.length+'%';
- $('prompt').textContent=['Place this flag','Find this place','Place this piece','Find the feature','Place this sight','Place this tower','Find the city','Place this building'][mode];
+ $('prompt').textContent=['Place this flag','Find this place','Place this piece','Find the feature','Place this sight','Place this tower','Find the city','Place this building','Which city?'][mode];
  let item=$('item');item.replaceChildren();
- if(mode===0||card){
+ if(mode===8){
+  let expand=button(item,'Enlarge diagram',false,()=>{$('routeLarge').replaceChildren(routeDiagram(card));$('routeZoom').showModal()});
+  item.prepend(routeDiagram(card));expand.removeAttribute('aria-pressed')
+ }else if(mode===0||card){
   let im=g.img=mode===0?image(obj.png,true):image(card.jpeg);im.alt=mode===0?'Flag to identify':card.name;
   if(mode===0)im.className='flag';item.append(im);if(card)item.append(el('b',card.name));
   im.onload=()=>{if(g?.img===im)paint()}
  }else if(mode===2)item.append(pieceImage(k,384,260),el('b',named?obj.name:'Mystery outline'));
  else{let n=el('div',obj.name,'name');n.prepend(el('small',mode===1?'Country or region':obj.kind));item.append(n)}
- $('guideBtn').hidden=mode!==2;$('lensBtn').hidden=mode===6;
+ $('guideBtn').hidden=mode!==2;$('lensBtn').hidden=mode===6||mode===8;
  $('tips').textContent=(region==='Globe'?'Drag to rotate':'Drag to pan')+' · Scroll to zoom';
  feedback(g.used?'Back from the skip queue.':how[mode]);updateControls();resize(true);if(g.hints)hint(false)
 }
@@ -275,10 +296,10 @@ function updateControls(){
 function feedback(msg,warn=false){$('feedback').className=warn?'warn':'';$('feedback').textContent=msg}
 function answer(k){
  if(!g||g.solved||k==null)return;
- if(k!==g.k){g.used=true;let name=mode===3?D.features[k].name:mode===6?k:P[k].name;feedback(mode===2&&!named?'That piece fits somewhere else. Try again.':'That’s '+name+'. Try again.',true);return}
+ if(k!==g.k){g.used=true;let name=mode===3?D.features[k].name:mode===6||mode===8?k:P[k].name;feedback(mode===2&&!named?'That piece fits somewhere else. Try again.':'That’s '+name+'. Try again.',true);return}
  clearInput();g.solved=true;g.placed.add(k);if(g.used)g.miss.push(g.i);else g.score++;
  let p=g.obj,c=g.card;
- let message=mode===3?p.fact:mode===6?p.name+', '+p.state:mode===7?c.city+' · '+c.role:mode===5?c.city+' · '+p.name:k==='AQ'?'Antarctica is a continent. Its blue and white emblem is unofficial.':mode===4?c.name+' · '+D.regions[p.region]:D.regions[p.region]+' · Look for '+D.landmarks.find(a=>a.place===k).name+' here.';
+ let message=mode===8?p.country+' · '+p.area:mode===3?p.fact:mode===6?p.name+', '+p.state:mode===7?c.city+' · '+c.role:mode===5?c.city+' · '+p.name:k==='AQ'?'Antarctica is a continent. Its blue and white emblem is unofficial.':mode===4?c.name+' · '+D.regions[p.region]:D.regions[p.region]+' · Look for '+D.landmarks.find(a=>a.place===k).name+' here.';
  feedback(message);$('feedback').prepend(el('strong','Correct · '+p.name));updateControls();rebuild()
 }
 function next(){
@@ -295,16 +316,16 @@ function hint(advance=true){
  if(!g||g.solved)return;g.used=true;if(advance)g.hints=Math.min(3,g.hints+1);
  let p=g.obj,msg;
  if(g.hints===1){
-  msg=mode===6?'This city is in the '+p.area+' region of the US.':mode===3?p.fact:p.clue;
+  msg=mode===8?'Look in '+p.area+'.':mode===6?'This city is in the '+p.area+' region of the US.':mode===3?p.fact:p.clue;
   if(msg.includes('reference point')&&mode!==4){let site=D.landmarks.find(a=>a.place===g.k).name;if(!site.toLowerCase().includes(p.name.toLowerCase()))msg='Look for '+site+' here.'}
  }else if(g.hints===2){
-  if(mode===6)msg='Look in the state of '+p.state+'.';
+  if(mode===8)msg='Look near '+Math.round(Math.abs(p.point[1]))+'° '+(p.point[1]<0?'S':'N')+' in '+p.country+'.';else if(mode===6)msg='Look in the state of '+p.state+'.';
   else if(mode===3)msg='Look in '+D.regions[p.region]+', near '+Math.round(Math.abs(p.point[1]))+'° '+(p.point[1]<0?'S':'N')+'.';
   else if(p.neighbors.length)msg='It borders '+P[p.neighbors[0]].name+'.';
   else if(g.k==='AQ')msg='Look south of the Antarctic Circle.';
   else msg='Look near '+keys(P).filter(k=>k!==g.k&&k!=='AQ').map(k=>P[k]).sort((a,b)=>geoDist(a.point)-geoDist(b.point))[0].name+'.'
  }else{
-  let pts=mode===3?g.all.map(i=>D.features[i].point):mode===6?vals(D.cities).map(c=>c.point):[...g.valid].map(center);
+  let pts=mode===8?D.subways.map(c=>c.point):mode===3?g.all.map(i=>D.features[i].point):mode===6?vals(D.cities).map(c=>c.point):[...g.valid].map(center);
   if(pts.length<4)pts.push(...[...g.valid].map(center));
   g.candidates=[g.point,...pts.filter(v=>geoDist(v)>.001).sort((a,b)=>geoDist(a)-geoDist(b)).slice(0,3)];
   focusChoices();msg='One of the orange circles marks the answer. Select a location inside a circle.'
@@ -474,7 +495,31 @@ function ridge(x,r,active){
 function layers(v){
  let x=v.x,s=metric(v),oce=region==='OC';v.pins=[];v.hot=[];v.rivers=[];v.ranges=[];
  function trigger(pt,ll,key,r){if(!v.detail&&visible(v,pt))v.hot.push({pt,ll,key,r})}
- if(mode===6){
+ if(mode===8){
+  // Relax overlapping pairs symmetrically so dots stay close to their locations.
+  let gap=v.w<550?22:17;
+  for(let city of D.subways){
+   let ll=city.point,origin=proj(v,ll);if(!visible(v,origin))continue;
+   v.pins.push({k:city.name,ll,origin,pt:origin.slice(),c:'#aa4025',r:v.w<550?7:5.7})
+  }
+  for(let iter=0;iter<38;iter++){
+   let changed=false;
+   for(let i=0;i<v.pins.length;i++){
+    let p=v.pins[i].pt;
+    for(let j=0;j<i;j++){
+     let q=v.pins[j].pt,d=dist(p,q);if(d>=gap-.01)continue;
+     let a=Math.atan2(p[1]-q[1],p[0]-q[0]),r=(gap-d)/2;
+     let dx=r*Math.cos(a),dy=r*Math.sin(a);
+     p[0]+=dx;p[1]+=dy;q[0]-=dx;q[1]-=dy;changed=true
+    }
+   }
+   for(let {pt} of v.pins){pt[0]=clamp(pt[0],8,v.w-8);pt[1]=clamp(pt[1],8,v.h-8)}
+   if(!changed)break
+  }
+  for(let {pt,origin} of v.pins)if(dist(pt,origin)>5){
+   x.strokeStyle='#34555c';x.lineWidth=1.25;x.beginPath();x.moveTo(...origin);x.lineTo(...pt);x.stroke();circle(x,origin,2,'#34555c')
+  }
+ }else if(mode===6){
   x.strokeStyle='#c4bfa8';x.lineWidth=1;
   for(let path of D.stateLines){let q=line(v,path);if(q)x.stroke(q)}
   for(let [k,c] of entries(D.cities))v.pins.push({k,pt:proj(v,c.point),c:'#be5229',r:7})
@@ -512,7 +557,7 @@ function layers(v){
    let ll=center(k),pt=proj(v,ll),size=Math.sqrt(P[k].area)*s;
    if(!visible(v,pt,8))continue;
    if(size<9||(!v.detail&&['VA','SM','MC','LI','AD','MT','SG'].includes(k)))v.pins.push({k,pt,c:'#376a72',r:oce?5:3.6});
-   if(size<(['World','Globe'].includes(region)?17:37))trigger(pt,ll,k,clamp(27+.72*size,35,51))
+   if(D.lensGroups[k]?s<.82*Math.min(D.lensGroups[k].radius,Math.min(v.w,v.h)*.44)/D.lensGroups[k].extent:size<(['World','Globe'].includes(region)?17:37))trigger(pt,ll,k,clamp(27+.72*size,35,51))
   }
  }
  for(let p of v.pins){
@@ -528,7 +573,7 @@ function pick(v,p){
  if(!visible(v,p))return null;
  let [x,y]=p,oce=region==='OC',pin=null,d=Infinity;
  for(let a of v.pins){let n=dist(a.pt,p);if(n<d){d=n;pin=a.k}}
- if(mode===6)return d<16?pin:null;
+ if(mode===6||mode===8)return d<16?pin:null;
  if(mode===3){
   const terrain=()=>{
    for(let r of v.ranges)if(r.paths.some(q=>v.x.isPointInPath(q,x,y,'evenodd')))return r.k;
@@ -545,7 +590,7 @@ function pick(v,p){
   v.x.lineWidth=oce?32:14;for(let r of v.rivers)if(v.x.isPointInStroke(r.path,x,y))return r.k;
   return terrain()
  }
- if(oce&&v.detail&&v.focus&&dist(p,[v.w/2,v.h/2])<=22)return v.focus;
+ if((oce||D.lensGroups[v.focus])&&v.detail&&v.focus&&dist(p,[v.w/2,v.h/2])<=22)return v.focus;
  if(d<=(oce||v.detail?6:4))return pin;
  let k=codes[v.ids[Math.floor(y)*v.w+Math.floor(x)]];
  return g.valid.has(k)?k:oce&&d<22?pin:null
@@ -557,7 +602,7 @@ function applyFlag(x,k,w,h,im){
 }
 function highlight(x,v,k){
  if(k==null)return;
- if(mode===3||mode===6){
+ if(mode===3||mode===6||mode===8){
   for(let r of v.ranges)if(r.k===k)ridge(x,r,true);
   x.strokeStyle='#d55727';x.lineWidth=4;for(let r of v.rivers)if(r.k===k)x.stroke(r.path);
   for(let a of v.pins)if(a.k===k)circle(x,a.pt,11,null,'#c84619',3);
@@ -585,15 +630,25 @@ function highlight(x,v,k){
   else circle(x,pin.pt,5,'#168876')
  }
 }
+function marker(v,ll){return mode===8?v.pins.find(a=>a.ll===ll)?.pt:proj(v,ll)}
 function marks(x,v){
  if(g.solved&&mode===3&&g.obj.kind==='Ranges')return;
- for(let ll of g.solved?[g.point]:g.candidates){let p=proj(v,ll);if(visible(v,p))circle(x,p,13,null,'#d95728',3)}
+ for(let ll of g.solved?[g.point]:g.candidates){let p=marker(v,ll);if(visible(v,p))circle(x,p,13,null,'#d95728',3)}
 }
 function paint(){
  if(!g||!view?.base||$('play').hidden)return;
  ctx.drawImage(view.base,0,0);
  if(g.solved||(!lens&&mode!==2))highlight(ctx,view,g.solved?g.k:hover);
  marks(ctx,view);
+ if(mode===8&&!g.solved&&hover){
+  let pt=view.pins.find(a=>a.k===hover)?.pt;
+  if(pt){
+   ctx.save();ctx.font='600 14px system-ui';let w=ctx.measureText(hover).width+20;
+   let x=clamp(pt[0]-w/2,1,view.w-w-1),y=pt[1]>46?pt[1]-43:pt[1]+15;
+   ctx.fillStyle='#143a3d';ctx.beginPath();ctx.roundRect(x,y,w,26,7);ctx.fill();
+   ctx.fillStyle='white';ctx.textAlign='center';ctx.fillText(hover,x+w/2,y+18);ctx.restore()
+  }
+ }
  if(lens){
   let [x,y]=lens.anchor,r=lens.w/2;
   ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,2*PI);ctx.clip();ctx.translate(x-r,y-r);ctx.drawImage(lens.base,0,0);
@@ -605,7 +660,8 @@ function paint(){
  $('mapname').textContent=reg[region]+'   ·   '+view.z.toFixed(1)+'×'
 }
 let lensTimer,lensStart,lensPos,lastPointer;
-function closeLens(){clearTimeout(lensTimer);lensTimer=null;lensStart=null;lens=null}
+function stopPending(){clearTimeout(lensTimer);lensTimer=null;lensStart=null}
+function closeLens(){stopPending();lens=null;lensPos=null}
 function rebuild(){
  closeLens();hover=null;render(view);paint();if(dragging&&lastPointer)ghost(lastPointer)
 }
@@ -656,27 +712,35 @@ function openLens(){
    target=Math.min(target,99/Math.max(.0001,...parts[0]))
   }
  }
- let r=Math.min(120,Math.floor(Math.min(view.w,view.h)*.34));
- lens={detail:true,anchor:pt,focus:key,lon:ll[0],lat:ll[1],wrap:true,w:2*r,h:2*r,z:1,scale:Math.max(orig*2.6,Math.min(target,13000)*r/120),aspect};
+ let group=D.lensGroups[key],r=Math.min(group?.radius||120,Math.floor(Math.min(view.w,view.h)*(group ? .44 : .34)));
+ let scale=Math.max(orig*2.6,Math.min(target,13000)*r/120);
+ if(group){
+  ll=group.point;aspect=1/Math.cos(ll[1]*R);scale=.89*r/group.extent;
+  if(scale<=orig)return
+ }
+ let anchor=pt.map((a,i)=>clamp(a,r+1,(i?view.h:view.w)-r-1));
+ lens={detail:true,anchor,source:spot,focus:key,lon:ll[0],lat:ll[1],wrap:true,w:2*r,h:2*r,z:1,scale,aspect};
  render(lens);hover=pick(lens,local(lens,lensPos));paint();if(dragging&&lastPointer)ghost(lastPointer)
 }
 function track(p,touch=false){
  if(!g||g.solved||!view)return;
  let changed=false;
  if(lens&&!insideLens(p)){closeLens();changed=true}
- if(!lens&&lensOn&&mode!==6){
-  if(visible(view,p)&&nearby(p)){
-   lensPos=p;if(lensTimer&&dist(p,lensStart)>14)closeLens();
-   if(!lensTimer){lensStart=p;lensTimer=setTimeout(openLens,touch?280:115)}
-  }else closeLens()
+ if(lensOn&&mode!==6&&mode!==8){
+  let spot=visible(view,p)&&nearby(p);
+  if(spot&&(!lens||spot!==lens.source&&(dist(p,spot.pt)<9||pick(lens,local(lens,p))==null))){
+   lensPos=p;if(lensTimer&&dist(p,lensStart)>7)stopPending();
+   if(!lensTimer){lensStart=p;lensTimer=setTimeout(openLens,lens?210:touch?280:115)}
+  }else stopPending()
  }
  let v=lens||view,k=pick(v,local(v,p));if(hover!==k||changed){hover=k;paint()}
 }
 function drop(p){
  if(!g||g.solved||!visible(view,p))return;
  let v=insideLens(p)?lens:view,q=local(v,p),k=pick(v,q);
+ if(k==null&&v===lens&&v.focus&&dist(p,v.source.pt)<8)k=v.focus;
  if(g.candidates.length){
-  let nearest=g.candidates.map((ll,i)=>[proj(v,ll),i]).filter(([a])=>a).map(([a,i])=>[dist(a,q),i]).sort((a,b)=>a[0]-b[0])[0];
+  let nearest=g.candidates.map((ll,i)=>[marker(v,ll),i]).filter(([a])=>a).map(([a,i])=>[dist(a,q),i]).sort((a,b)=>a[0]-b[0])[0];
   if(nearest?.[0]<=13){if(nearest[1]===0)k=g.k;else if(k==null){feedback('Try another orange circle.',true);return}}
  }
  if(mode===2){
@@ -687,6 +751,7 @@ function drop(p){
   if(near&&!(ocean&&k&&k!==g.k&&v.pins.some(a=>a.k===k&&dist(a.pt,q)<9)))k=g.k;
   if(k==null){g.used=true;feedback('Try lining up the coast or switching on borders.',true)}
  }
+ if(k==null&&mode===8)feedback('Choose a city dot. Zoom in to see nearby cities.',true);
  if(k==null&&mode===3)feedback('Try a range, marker or river. Hold near a small feature to magnify it.',true);
  answer(k)
 }
@@ -723,7 +788,7 @@ function clearInput(){
  closeLens();pointers.clear();dragging=false;origin=null;pinch=0;moved=false;hold=false;hover=null;lastPointer=null;$('drag').hidden=true
 }
 $('item').onpointerdown=e=>{
- if(!g||g.solved||e.button!==0)return;
+ if(!g||g.solved||mode===8||e.button!==0)return;
  e.preventDefault();$('item').setPointerCapture(e.pointerId);dragging=e.pointerId;lastPointer=e;ghost(e)
 };
 $('item').onpointermove=e=>{
@@ -772,14 +837,14 @@ $('begin').onclick=()=>start();$('exit').onclick=home;$('next').onclick=next;$('
 $('newround').onclick=()=>start();$('retry').onclick=()=>g.miss.length?start(g.miss):home();
 $('help').onclick=()=>$('instructions').showModal();$('closeHelp').onclick=()=>$('instructions').close();
 document.addEventListener('keydown',e=>{
- if($('instructions').open||!g)return;
+ if($('routeZoom').open||$('instructions').open||!g)return;
  if(e.key==='Escape'){home();return}
  if($('play').hidden)return;
  if(e.key==='Enter'&&g.solved){e.preventDefault();next();return}
  let moves={ArrowLeft:[70,0],ArrowRight:[-70,0],ArrowUp:[0,70],ArrowDown:[0,-70]};
  if(moves[e.key]){e.preventDefault();pan(...moves[e.key])}
  if(['+','=','-'].includes(e.key))zoom(e.key==='-'?1/1.4:1.4);
- if(e.key.toLowerCase()==='m'&&mode!==6)$('lensBtn').click()
+ if(e.key.toLowerCase()==='m'&&mode!==6&&mode!==8)$('lensBtn').click()
 });
 new ResizeObserver(()=>resize()).observe($('stage'));
 function availability(text,pending=false){$('availability').textContent=text;$('availability').classList.toggle('pending',pending)}
@@ -803,5 +868,6 @@ async function boot(){
 $('pack').onchange=async e=>{try{init(JSON.parse(await e.target.files[0].text()));availability('Local data')}catch(error){$('status').textContent=error.message}};
 boot();
 </script>
+<dialog id="routeZoom"><div id="routeLarge"></div><form method="dialog"><button class="go">Back to map</button></form></dialog>
 </body>
 </html>
