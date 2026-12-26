@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#103e40">
+<meta name="description" content="Practice geography with a world map, spinning globe, flags, country puzzles and illustrated landmarks.">
+<link rel="icon" href="data:,">
+<title>Terra Atlas · World geography</title>
+<style>
+:root{--ink:#112f34;--green:#116b5c;--slate:#506765;--sea:#c5e3e7;--paper:#f7f6ef;--rule:#d8dfd6;--white:#fffefb;--rust:#b74221}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+[hidden]{display:none!important}button,select{color:inherit;cursor:pointer;font:inherit;font-weight:620;touch-action:manipulation}
+button{border:1px solid var(--rule);background:var(--white);border-radius:10px;padding:10px 15px;transition:background .15s,border-color .15s}
+button:disabled{opacity:.48;cursor:default}
+button:not(:disabled):hover{border-color:var(--green);background:#edf6ef}
+button:focus-visible,canvas:focus-visible{outline:3px solid #ed8a4c;outline-offset:3px}
+button[aria-pressed=true]{background:#e1f1e8;border-color:var(--green);color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+button.go{background:var(--green);color:white;border:0;font-size:17px;padding:14px 24px;font-weight:700}
+button.go:hover:not(:disabled){background:#10574d}
+p,h1,h2,h3{margin:0}
+h1,h2,h3,.serif,.brand{font-family:Georgia,"Times New Roman",serif}
+h2{font-size:22px;letter-spacing:-.5px}
+header{background:var(--white);border-bottom:1px solid var(--rule)}
+.wrap{width:min(1280px,94%);margin-inline:auto}
+nav{display:flex;align-items:center;gap:16px;height:70px}
+.brand{display:flex;align-items:center;font-size:27px;font-weight:bold;gap:11px;letter-spacing:-.7px;white-space:nowrap}
+.brand svg{width:41px;height:41px}
+nav button{font-size:14px}
+.right{margin-left:auto}
+#availability{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--slate)}
+#availability:before{content:"";width:7px;height:7px;border-radius:50%;background:#3b8977}
+#availability.pending:before{background:#db9254}
+#setup{padding:21px 0 28px}
+#hero{min-height:155px;height:clamp(155px,21vh,232px);position:relative;display:grid;align-content:center;gap:7px;padding:20px 3%;border-radius:18px;background:#153e40 center 50%/cover;color:white;overflow:hidden}
+#hero h1{font-size:clamp(36px,4.15vw,60px);letter-spacing:-1.6px;line-height:1.16}
+.eyebrow{font-size:12px;letter-spacing:1.85px;text-transform:uppercase;font-weight:780;color:var(--green)}
+#hero .eyebrow{color:#ffdb9e}
+#hero p{font-size:15px;font-weight:500}
+.heading,.row{display:flex;gap:12px;align-items:center}
+.heading{margin:19px 0 12px;justify-content:space-between}
+#activities{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.activity{text-align:left;display:flex;align-items:center;gap:13px;padding:7px;position:relative;border-radius:14px;background:var(--white);overflow:hidden}
+.activity[aria-pressed=true]{background:white;box-shadow:inset 0 0 0 2px var(--green)}
+.activity[aria-pressed=true]:after{content:'✓';position:absolute;top:5px;right:6px;font-weight:700;color:white;background:var(--green);height:18px;width:18px;line-height:18px;font-size:12px;border-radius:50%;text-align:center}
+.activity .art{position:relative;flex:none;width:min(31%,86px);aspect-ratio:1;border-radius:9px;background-size:cover;display:grid;place-items:center;overflow:hidden}
+.art img{width:68%;box-shadow:0 2px 7px #0004}
+.art canvas{width:83%}
+.activity b{font-size:clamp(14px,1.31vw,18px);font-weight:740;line-height:1.2;display:block;letter-spacing:-.25px}
+.activity small{display:block;font-size:13px;line-height:1.3;color:var(--slate);margin-top:6px;font-weight:430}
+.muted{font-size:14px;color:var(--slate)}
+.choices{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.choices button{font-size:14px;flex:1 1 auto;white-space:nowrap;padding:11px 10px}
+#options{margin:15px 0;min-height:43px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--slate);font-size:15px}
+#options button{padding:9px 15px;font-size:14px}
+#options .dot{background:var(--c);width:15px;height:15px;display:inline-block;vertical-align:middle;border-radius:4px;line-height:15px;margin-right:8px;color:white}
+footer{border-top:1px solid var(--rule);display:flex;align-items:center;gap:14px;padding-top:17px}
+#length button{min-width:56px}
+#begin{min-width:226px;margin-left:auto}
+#loading{text-align:center;padding:15vh 4vw}
+#loading p{padding:16px}
+#loading input{max-width:100%}
+#play{display:grid;grid-template-columns:minmax(0,1fr) clamp(285px,24vw,338px);gap:18px;padding:18px 0;height:calc(100vh - 71px);height:calc(100dvh - 71px);min-height:590px}
+#left{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
+#stage{flex:1;position:relative;isolation:isolate;border-radius:16px;overflow:hidden;background:var(--sea);box-shadow:0 0 0 1px #93b8bb}
+#map{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;user-select:none;cursor:grab}
+#map:active{cursor:grabbing}
+#mapname{position:absolute;left:12px;top:12px;font-size:13px;pointer-events:none;background:#fffefbef;border-radius:8px;padding:7px 12px;color:#185b54;font-weight:700}
+#tools{display:flex;align-items:center;gap:7px}
+#tools button{font-size:14px;padding:9px 13px;line-height:22px;min-width:40px}
+#tools .zoomkey{font-size:22px}
+#tools span{font-size:13px;color:var(--slate)}
+#panel{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:clamp(8px,1.45vh,18px);background:var(--white);border:1px solid var(--rule);border-radius:16px;padding:clamp(14px,1.6vw,24px);min-height:0;overflow:auto}
+#progress{justify-content:space-between;gap:5px}
+#bar{height:6px;background:#e4ede6;border-radius:4px;overflow:hidden}
+#bar>div{height:100%;background:var(--green)}
+#prompt{text-align:center;font-size:clamp(20px,1.85vw,25px)}
+#item{display:flex;flex-direction:column;align-items:center;gap:12px;justify-content:center;min-height:130px;cursor:grab;touch-action:none;user-select:none;-webkit-touch-callout:none;text-align:center}
+#item img,#item canvas{max-width:94%;max-height:clamp(124px,26vh,230px);border-radius:10px;pointer-events:none}
+#item img.flag{border-radius:4px;box-shadow:0 0 0 1px var(--rule);width:90%}
+#item b{font-size:17px;line-height:1.3}
+#item .name{background:#eff4ea;width:100%;font:700 23px/1.25 Georgia,serif;padding:36px 9px;border-radius:14px;overflow-wrap:anywhere}
+.name small{display:block;font:700 11px/1.5 system-ui;letter-spacing:1.3px;text-transform:uppercase;color:var(--green);margin-bottom:9px}
+#feedback{padding-top:15px;border-top:1px solid var(--rule);font-size:15px;color:var(--slate);line-height:1.5;overflow-wrap:anywhere}
+#feedback.warn{color:var(--rust);font-weight:620}
+#feedback strong{display:block;color:var(--green);font-size:18px;margin-bottom:5px}
+#buttons{margin-top:auto;display:flex;gap:8px}
+#buttons button{flex:1;padding:13px 6px;font-size:16px}
+#drag{position:fixed;pointer-events:none;z-index:8;left:0;top:0;filter:drop-shadow(0 3px 4px #0003)}
+#summary,dialog{border:1px solid var(--rule);border-radius:20px;padding:28px;background:var(--white);text-align:center;color:var(--ink);width:min(94%,560px)}
+#summary{margin:8vh auto;display:grid;gap:15px}
+#summary h1{font-size:58px}
+#summary .row{justify-content:center;flex-wrap:wrap}
+dialog{text-align:left;max-height:88dvh;overflow:auto}
+dialog::backdrop{background:#12363ac2}
+dialog p{margin:14px 0;font-size:15px}
+dialog a{color:var(--green)}
+#roundtitle{font-weight:700;color:var(--green);font-size:17px}
+@media(max-width:1050px){
+ #activities{grid-template-columns:1fr 1fr}.activity .art{width:70px}.activity b{font-size:17px}
+ #tools span{display:none}#tools button{padding:7px 10px}
+ #play{gap:12px;grid-template-columns:minmax(0,1fr) 258px}
+}
+@media(max-width:760px){
+ .wrap{width:94%}nav{height:56px;gap:9px}.brand{font-size:22px;gap:7px}.brand svg{width:34px;height:34px}
+ #availability{font-size:11px}nav button{padding:7px 10px;font-size:13px}
+ #setup{padding:12px 0 20px}#hero{min-height:128px;height:145px;padding:15px 18px;border-radius:14px;background-position:60% 50%}
+ #hero:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#102f3466,#102f3455 72%,transparent)}#hero>*{position:relative}#hero .eyebrow{font-size:10px}#hero h1{font-size:34px}#hero p{font-size:11px;max-width:100%}
+ .heading{margin:14px 0 9px;align-items:baseline}.heading .muted{font-size:12px;text-align:right}
+ h2{font-size:19px}
+ #activities{gap:7px}.activity{gap:7px;padding:5px;border-radius:10px;min-height:62px}
+ .activity .art{width:32%;max-width:54px;border-radius:7px}.activity b{font-size:14px;line-height:1.2}
+ .activity small{display:none}.activity[aria-pressed=true]:after{height:13px;width:13px;font-size:9px;line-height:13px;top:3px;right:3px}
+ .choices{gap:6px}.choices button,#options button{padding:9px 10px;font-size:13px}
+ #options{gap:6px;font-size:13px;min-height:0;margin:12px 0}
+ footer{flex-wrap:wrap;font-size:14px;gap:9px;padding-top:12px}#begin{width:100%;margin:0}#length{flex:auto}#length button{min-width:32px}
+ #play{height:calc(100dvh - 57px);grid-template-columns:1fr;grid-template-rows:minmax(290px,1fr) auto;gap:7px;min-height:528px;padding:10px 0}
+ #left{gap:6px}#tools{gap:5px}#tools button{font-size:12px;padding:5px 8px;min-width:35px}
+ #panel{display:grid;grid-template-columns:36% 1fr;gap:5px 12px;padding:11px;max-height:43dvh;min-height:179px;overflow:auto;align-content:center}
+ #progress{grid-column:1/-1}#bar{display:none}#item{grid-area:2/1/5/2;gap:4px;min-height:80px}
+ #item img,#item canvas{max-height:100px;max-width:100%;object-fit:contain}
+ #item b{font-size:13px}#item .name{font-size:17px;padding:15px 4px}.name small{font-size:9px}
+ #prompt{text-align:left;font-size:18px}#feedback{padding:0;font-size:13px;border:none;line-height:1.32}#feedback strong{font-size:15px;margin:0}
+ #buttons button{padding:8px 4px;font-size:14px}#buttons{margin-top:3px}
+ #roundtitle{font-size:14px}
+ body.playing .brand{font-size:0;gap:0}
+ body.playing nav .brand svg{width:31px}
+ #mapname{font-size:11px;padding:5px 8px;top:7px;left:7px}
+}
+@media(max-height:540px) and (min-width:600px){
+ nav{height:44px}.brand svg{height:32px}.brand{font-size:20px}
+ #play{height:calc(100dvh - 45px);min-height:265px;grid-template-columns:1fr 218px;grid-template-rows:1fr;padding:8px 0}
+ #panel{display:flex;max-height:none;padding:8px;gap:5px}#item{min-height:60px;gap:4px}#item img,#item canvas{max-height:22vh;width:auto!important}
+ #item .name{font-size:16px;padding:8px}#item b,#feedback{font-size:12px}#feedback{padding:3px 0;border:0}#progress,#progress span{font-size:11px}
+ #prompt{font-size:16px;text-align:center}#buttons button,#tools button{font-size:12px;padding:6px}#bar,#tools span{display:none}
+}
+</style>
+</head>
+<body>
+<header><nav class="wrap">
+<div class="brand"><svg viewBox="0 0 50 50" aria-hidden="true"><circle fill="#106a60" cx="25" cy="25" r="24"/><circle cx="31" cy="15" r="6.5" fill="#ffc369"/><path fill="#fffef8" d="M5 35 18 15 26 27 33 19 45 35Z"/><path fill="#b9ded1" d="m18 15 1 9 8 11h-7l-4-9-5 9H5Z"/></svg>Terra Atlas</div>
+<span id="roundtitle" hidden></span>
+<div class="right"></div><span id="availability" class="pending">Loading</span>
+<button id="help">How to play</button><button id="exit" hidden>Setup</button>
+</nav></header>
+<main class="wrap">
+<section id="loading"><h2>Opening the atlas…</h2><p id="status">Loading maps and illustrations.</p><input type="file" accept=".json" id="pack" hidden></section>
+<section id="setup" hidden>
+<div id="hero"><div class="eyebrow">World geography &nbsp; / &nbsp; Field guide</div><h1>Where to next?</h1><p id="counts"></p></div>
+<div class="heading"><h2>Choose an activity</h2></div><div id="activities"></div>
+<div class="heading"><h2>Map</h2><span id="mapnote" class="muted"></span></div><div class="choices" id="maps"></div>
+<div id="options"></div>
+<footer><b>Round length</b><div id="length" class="choices"></div><span class="muted" id="available"></span><button id="begin" class="go">Start practice &nbsp; →</button></footer>
+</section>
+<section id="play" hidden>
+<div id="left"><div id="stage"><canvas id="map" tabindex="0" aria-label="Interactive geography map"></canvas><span id="mapname"></span></div>
+<div id="tools"><span id="tips">Drag to pan · Scroll to zoom</span><button id="lensBtn">Auto lens</button><button id="guideBtn">Borders</button><div class="right"></div><button class="zoomkey" id="minus" aria-label="Zoom out">−</button><button class="zoomkey" id="plus" aria-label="Zoom in">+</button><button id="reset">Reset</button></div></div>
+<aside id="panel">
+<div id="progress" class="row"><span id="cardno" class="eyebrow"></span><span class="muted" id="score"></span></div><div id="bar"><div id="filled"></div></div>
+<h2 id="prompt"></h2><div id="item"></div><div id="feedback" aria-live="polite"></div>
+<div id="buttons"><button id="hint">Hint 1/3</button><button id="skip" class="go">Skip</button><button id="next" class="go" hidden>Next card →</button></div>
+</aside></section>
+<section id="summary" hidden><div class="eyebrow">Round complete</div><h1 id="result"></h1><h2>Correct on the first try</h2><p id="reviewtext"></p><div class="row"><button id="newround">New round</button><button class="go" id="retry">Retry missed cards</button></div></section>
+</main>
+<canvas id="drag" hidden></canvas>
+<dialog id="instructions">
+<h2>How to play</h2>
+<p>Pick an activity, map and round length. Drag pictures, flags or pieces onto the map. You can also click or tap the destination directly. For country names, select the named country.</p>
+<p><b>Map controls</b> · Drag to pan or rotate the globe. Pinch, scroll or use + and − to zoom. Drag the globe upward to find Antarctica. Use the arrow keys to move.</p>
+<p><b>Auto lens</b> · Pause near a tiny country or hold a finger there. Move within the circle to select a shape, then release. Move outside to close. Press M to toggle.</p>
+<p><b>Practice</b> · Hints progress from a clue to possible locations. Skip sends a card to the back once. Skipping the final card sends it to review. Only unaided first tries score. Enter continues and Escape returns to setup.</p>
+<p class="muted" id="credits"></p>
+<p class="muted">Study maps use simplified boundaries. Artwork is illustrative. Antarctica uses an unofficial emblem. <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> · <a href="https://github.com/lipis/flag-icons" target="_blank" rel="noopener">flag-icons</a></p>
+<button class="go" id="closeHelp">Got it</button>
+</dialog>
+<!--DATA-->
+<script>
+'use strict';
+const $=id=>document.getElementById(id), C=$('map'),ctx=C.getContext('2d'),PI=Math.PI,R=PI/180;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),hypot=Math.hypot,dist=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]),wrap=x=>((x+540)%360+360)%360-180;
+function canvas(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c}
+function el(tag,txt,cls){const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n}
+function button(box,text,active,action,cls){let b=el('button',text,cls);b.setAttribute('aria-pressed',active);b.onclick=action;box.append(b);return b}
+const reg={World:'World map',Globe:'Globe',NA:'N. America',CAmer:'Central America',Carib:'Caribbean',SA:'S. America',EU:'Europe',AS:'Asia',AF:'Africa',OC:'Oceania',USA:'US cities'};
+const bounds={World:[-180,-60,180,85],NA:[-172,13,-10,85],CAmer:[-93,6,-76,19],Carib:[-86,9,-58,28],USA:[-126,24,-66,50],SA:[-84,-57,-32,14],AF:[-27,-36,57,39],AS:[24,-12,181,80],EU:[-26,34,62,72],OC:[110,-49,207,11]};
+const types={Rivers:'#147ba5',Ranges:'#855347',Lakes:'#334ba4',Deserts:'#ce7b1f',Volcanoes:'#c74632'};
+const sets={4:'landmarks',5:'towers',6:'skyline',7:'government'};
+const desc=['Match flags to countries','Find the named place','Fit the missing pieces','Rivers, lakes and more','Place famous sights','Match towers to countries','Find the right city','Parliaments and palaces'];
+const how=['Drag a flag to see it fill the country. Drop it or tap to answer.','Find the named country. Hover or hold near a small place to magnify it.','Drag the outline onto the map. The piece scales and snaps into place.','Drop or tap a marker, river or shaded mountain range.','Match a landmark to its country.','Match the tower to its country.','Place the building on a city dot.','Match a parliament or palace to its country.'];
+const keys=Object.keys,vals=Object.values,entries=Object.entries;
+let D,P,codes,mode=0,region='World',lastRegion='World',count=10,named=true,guides=true,lensOn=true,kinds=new Set(keys(types)),g=null,view,lens=null,hover=null,dragging=false,ready='Loading',texture,geometry;
+function image(src,png=false){let im=new Image();im.draggable=false;im.alt='';im.src='data:image/'+(png?'png':'jpeg')+';base64,'+src;return im}
+function inRegion(k){return region==='Globe'||region==='World'&&k!=='AQ'||P[k].map===region||region==='AS'&&k==='RU'}
+function center(k){return k==='RU'&&region==='EU'?[41,56]:k==='RU'&&region==='AS'?[100,62]:P[k].point}
+function pool(){
+ if(mode===3)return D.features.map((v,i)=>i).filter(i=>{let f=D.features[i];return kinds.has(f.kind)&&(region==='Globe'||region==='World'&&f.region!=='AQ'||f.map===region)});
+ if(sets[mode])return D[sets[mode]].map((v,i)=>i).filter(i=>mode===6||inRegion(D[sets[mode]][i].place));
+ return keys(P).filter(inRegion)
+}
+function page(id){
+ for(let k of ['setup','play','summary','loading'])$(k).hidden=k!==id;
+ $('availability').hidden=id!=='setup';$('exit').hidden=!['play','summary'].includes(id);
+ $('roundtitle').hidden=id!=='play';document.body.classList.toggle('playing',id==='play');window.scrollTo(0,0)
+}
+function choose(m){
+ if(mode<5)lastRegion=region;mode=m;
+ region=m===6?'USA':m>=5?'World':lastRegion;
+ if(m===2&&['Globe','World'].includes(region))region='SA';
+ settings()
+}
+function settings(){
+ [...$('activities').children].forEach((b,i)=>b.setAttribute('aria-pressed',mode===i));
+ let maps=mode===6?['USA']:mode>=5?['World','Globe']:keys(reg).slice(mode===2?2:0,-1);
+ $('maps').replaceChildren();for(let k of maps)button($('maps'),reg[k],region===k,()=>{region=k;settings()});
+ $('mapnote').textContent=({NA:'Canada, Greenland, Mexico and the US',CAmer:'Seven countries from Belize to Panama',Carib:'Thirteen island countries',USA:'21 US city markers'})[region]||(mode===2?'Choose a region for the puzzle.':'Antarctica is on the globe only.');
+ let o=$('options');o.replaceChildren();
+ if(mode===2){
+  for(let [t,on,fn] of [['Country names',named,()=>named=true],['Outlines only',!named,()=>named=false],['Faint borders',guides,()=>guides=true],['No borders',!guides,()=>guides=false]])button(o,t,on,()=>{fn();settings()})
+ }else if(mode===3){
+  o.append(el('b','Include'));for(let [k,col] of entries(types)){let sel=kinds.has(k),b=button(o,k,sel,()=>{sel?kinds.delete(k):kinds.add(k);settings()});let box=el('span',sel?'✓':'','dot');box.style.setProperty('--c',sel?col:'#d4ded9');b.prepend(box)}
+ }else o.textContent=how[mode];
+ $('length').replaceChildren();for(let n of [5,10,25,0])button($('length'),n||'All',count===n,()=>{count=n;settings()});
+ let size=pool().length;$('available').textContent=size?Math.min(count||size,size)+' of '+size+' cards':'Choose an available feature.';$('begin').disabled=!size
+}
+function init(db){
+ if(!db.detail||!db.features?.some(o=>o.footprint))throw Error('Select TerraAtlas.json from version 1.2.');
+ D=db;P=D.places;codes=['',...keys(P)];geometry=prepare();
+ $('hero').style.backgroundImage='linear-gradient(90deg,rgba(5,40,43,.92),rgba(7,43,45,.63) 30%,transparent 72%),url('+image(D.cover).src+')';
+ $('counts').textContent=keys(P).length+' places   ·   '+D.features.length+' physical features   ·   '+vals(sets).reduce((s,k)=>s+D[k].length,0)+' illustrated cards';
+ $('credits').textContent='World edition '+D.version+' · '+D.credits.terrain;
+ $('activities').replaceChildren();
+ D.activities.forEach((name,i)=>{
+  let b=button($('activities'),'',false,()=>choose(i),'activity'),art=el('div',null,'art');
+  let items=i>=5?D[sets[i]]:D.landmarks;
+  art.style.backgroundImage='url('+image(items[[11,8,77,76,3,0,5,0][i]].jpeg).src+')';
+  if(i===0)art.append(image(P.SE.png,true));if(i===2)art.append(pieceImage('BR',150,150));
+  let copy=el('div');copy.append(el('b',name),el('small',desc[i]));b.append(art,copy)
+ });
+ home()
+}
+function home(){clearInput();g=null;page('setup');settings()}
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(review){
+ let all=pool(),q=shuffle(review?[...review]:all.slice()).slice(0,review?review.length:count||all.length);if(!q.length)return;
+ g={all,q,at:0,score:0,miss:[],placed:new Set(),valid:new Set(mode===6?['US']:keys(P).filter(inRegion)),deferred:new Map()};
+ page('play');loadCard()
+}
+function loadCard(){
+ clearInput();let i=g.q[g.at],card=sets[mode]?D[sets[mode]][i]:null,k=card?card.place:i,obj=mode===3?D.features[k]:mode===6?D.cities[k]:P[k];
+ Object.assign(g,{i,card,k,obj,point:mode===3||mode===6?obj.point:center(k),used:g.deferred.has(i),hints:g.deferred.get(i)||0,solved:false,candidates:[],img:null});
+ $('roundtitle').textContent=D.activities[mode];$('cardno').textContent='Card '+(g.at+1)+' / '+g.q.length;
+ $('filled').style.width=(g.at+1)*100/g.q.length+'%';
+ $('prompt').textContent=['Place this flag','Find this place','Place this piece','Find the feature','Place this sight','Place this tower','Find the city','Place this building'][mode];
+ let item=$('item');item.replaceChildren();
+ if(mode===0||card){
+  let im=g.img=mode===0?image(obj.png,true):image(card.jpeg);im.alt=mode===0?'Flag to identify':card.name;
+  if(mode===0)im.className='flag';item.append(im);if(card)item.append(el('b',card.name));
+  im.onload=()=>{if(g?.img===im)paint()}
+ }else if(mode===2)item.append(pieceImage(k,384,260),el('b',named?obj.name:'Mystery outline'));
+ else{let n=el('div',obj.name,'name');n.prepend(el('small',mode===1?'Country or region':obj.kind));item.append(n)}
+ $('guideBtn').hidden=mode!==2;$('lensBtn').hidden=mode===6;
+ $('tips').textContent=(region==='Globe'?'Drag to rotate':'Drag to pan')+' · Scroll to zoom';
+ feedback(g.used?'Back from the skip queue.':how[mode]);updateControls();resize(true);if(g.hints)hint(false)
+}
+function updateControls(){
+ $('score').textContent='First try  '+g.score+' / '+g.q.length;
+ $('hint').hidden=$('skip').hidden=g.solved;$('next').hidden=!g.solved;
+ $('next').textContent=g.at+1===g.q.length?'See results →':'Next card →';
+ $('hint').textContent=g.hints===3?'Refocus':'Hint '+(g.hints+1)+'/3';
+ $('guideBtn').textContent=guides?'Hide borders':'Show borders';
+ $('lensBtn').textContent=lensOn?'Lens on':'Lens off';$('lensBtn').setAttribute('aria-pressed',lensOn);
+ $('item').style.cursor=g.solved?'default':'grab'
+}
+function feedback(msg,warn=false){$('feedback').className=warn?'warn':'';$('feedback').textContent=msg}
+function answer(k){
+ if(!g||g.solved||k==null)return;
+ if(k!==g.k){g.used=true;let name=mode===3?D.features[k].name:mode===6?k:P[k].name;feedback(mode===2&&!named?'That piece fits somewhere else. Try again.':'That’s '+name+'. Try again.',true);return}
+ clearInput();g.solved=true;g.placed.add(k);if(g.used)g.miss.push(g.i);else g.score++;
+ let p=g.obj,c=g.card;
+ let message=mode===3?p.fact:mode===6?p.name+', '+p.state:mode===7?c.city+' · '+c.role:mode===5?c.city+' · '+p.name:k==='AQ'?'Antarctica is a continent. Its blue and white emblem is unofficial.':mode===4?c.name+' · '+D.regions[p.region]:D.regions[p.region]+' · Look for '+D.landmarks.find(a=>a.place===k).name+' here.';
+ feedback(message);$('feedback').prepend(el('strong','Correct · '+p.name));updateControls();rebuild()
+}
+function next(){
+ if(++g.at<g.q.length)return loadCard();
+ clearInput();$('result').textContent=g.score+' / '+g.q.length;
+ $('reviewtext').textContent=g.miss.length?g.miss.length+' to review, including hints, skips and missed answers.':'Every card correct without a hint!';
+ $('retry').textContent=g.miss.length?'Retry missed cards':'Choose an activity';page('summary')
+}
+function skip(){if(!g||g.solved)return;
+ if(!g.deferred.has(g.i)&&g.at+1<g.q.length){g.deferred.set(g.i,g.hints);g.q.push(...g.q.splice(g.at,1));loadCard()}
+ else{g.miss.push(g.i);next()}}
+function geoDist(p){return hypot(wrap(p[0]-g.point[0])*Math.cos(g.point[1]*R),p[1]-g.point[1])}
+function hint(advance=true){
+ if(!g||g.solved)return;g.used=true;if(advance)g.hints=Math.min(3,g.hints+1);
+ let p=g.obj,msg;
+ if(g.hints===1){
+  msg=mode===6?'This city is in the '+p.area+' region of the US.':mode===3?p.fact:p.clue;
+  if(msg.includes('reference point')&&mode!==4){let site=D.landmarks.find(a=>a.place===g.k).name;if(!site.toLowerCase().includes(p.name.toLowerCase()))msg='Look for '+site+' here.'}
+ }else if(g.hints===2){
+  if(mode===6)msg='Look in the state of '+p.state+'.';
+  else if(mode===3)msg='Look in '+D.regions[p.region]+', near '+Math.round(Math.abs(p.point[1]))+'° '+(p.point[1]<0?'S':'N')+'.';
+  else if(p.neighbors.length)msg='It borders '+P[p.neighbors[0]].name+'.';
+  else if(g.k==='AQ')msg='Look south of the Antarctic Circle.';
+  else msg='Look near '+keys(P).filter(k=>k!==g.k&&k!=='AQ').map(k=>P[k]).sort((a,b)=>geoDist(a.point)-geoDist(b.point))[0].name+'.'
+ }else{
+  let pts=mode===3?g.all.map(i=>D.features[i].point):mode===6?vals(D.cities).map(c=>c.point):[...g.valid].map(center);
+  if(pts.length<4)pts.push(...[...g.valid].map(center));
+  g.candidates=[g.point,...pts.filter(v=>geoDist(v)>.001).sort((a,b)=>geoDist(a)-geoDist(b)).slice(0,3)];
+  focusChoices();msg='One of the orange circles marks the answer. Select a location inside a circle.'
+ }
+ feedback(msg,true);updateControls()
+}
+
+function pathFrom(rings){
+ let path=new Path2D(),l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;
+ for(let ring of rings){
+  for(let j=0;j<ring.length;j++){
+   let [x,y]=ring[j];if(j)path.lineTo(x,y);else path.moveTo(x,y);
+   l=Math.min(x,l);r=Math.max(x,r);b=Math.max(y,b);t=Math.min(y,t)
+  }
+  path.closePath()
+ }
+ return {path,l,t,r,b,rings}
+}
+function prepare(){
+ let sorted=keys(P).sort((a,b)=>P[b].area-P[a].area);
+ let layer=detail=>[...D.context.map(a=>({...pathFrom([a]),id:250})),...sorted.flatMap(k=>((detail&&D.detail[k])||P[k].polygons).map(poly=>({...pathFrom(poly),id:codes.indexOf(k)}))),...D.lakes.map(a=>({...pathFrom([a]),id:0}))];
+ return [layer(false),layer(true)]
+}
+const texScale=16;
+// Convert polygon rings into unblended place IDs, independent of the visible edges.
+function raster(w,h,s,sy,lon,lat,repeat,detail,includePole){
+ const ids=new Uint8Array(w*h),rows=[],aq=codes.indexOf('AQ');
+ for(let f of geometry[detail?1:0]){
+  if(f.id===aq&&!includePole)continue;
+  let offset=repeat?360*Math.round((lon-(f.r+f.l)/2)/360):0;
+  if(f.r+offset<lon-w/2/s||f.l+offset>lon+w/2/s||f.t>lat+h/2/sy||f.b<lat-h/2/sy)continue;
+  let x0=w/2+(offset-lon)*s,y0=h/2+lat*sy,min=h,max=0;
+  for(let ring of f.rings){
+   let prev=ring[ring.length-1],a=x0+prev[0]*s,b=y0-prev[1]*sy;
+   for(let pt of ring){
+    let x=x0+pt[0]*s,y=y0-pt[1]*sy;
+    let l=Math.max(0,Math.ceil(Math.min(b,y)-.5)),u=Math.min(h,Math.ceil(Math.max(b,y)-.5));
+    if(l<u){
+     min=Math.min(min,l);max=Math.max(max,u);let slope=(x-a)/(y-b);
+     for(let j=l;j<u;j++)(rows[j]||(rows[j]=[])).push(a+(j+.5-b)*slope)
+    }
+    a=x;b=y
+   }
+  }
+  for(let j=min;j<max;j++){
+   let xs=rows[j];if(!xs?.length)continue;xs.sort((a,b)=>a-b);
+   for(let i=0;i+1<xs.length;i+=2){
+    let left=Math.max(0,Math.ceil(xs[i]-.5)),right=Math.min(w,Math.ceil(xs[i+1]-.5));
+    if(right>left)ids.fill(f.id,j*w+left,j*w+right)
+   }
+   xs.length=0
+  }
+ }
+ return ids
+}
+function globeTexture(){
+ if(!texture)texture=raster(360*texScale,180*texScale,texScale,texScale,0,0,false,false,true);
+ return texture
+}
+function radius(v){return (Math.min(v.w,v.h)/2-14)*v.z}
+function metric(v){return v.globe?v.rad*R:v.s}
+function proj(v,p,limb=false){
+ let [u,b]=p;
+ if(!v.globe)return [v.w/2+(v.wrap?wrap(u-v.lon):u-v.lon)*v.s,v.h/2+(v.lat-b)*v.sy];
+ let a=(u-v.lon)*R,c=Math.cos(b*R),s=Math.sin(b*R),h=Math.cos(a)*c;
+ let x=c*Math.sin(a),y=v.sin*h-v.cos*s,z=s*v.sin+v.cos*h;
+ if(z<0){if(!limb)return null;let len=hypot(x,y)||1;x/=len;y/=len}
+ return [v.w/2+v.rad*x,v.h/2+v.rad*y]
+}
+function visible(v,p,pad=0){return p&&p[0]>=-pad&&p[1]>=-pad&&p[0]<v.w+pad&&p[1]<v.h+pad}
+function newView(w,h){
+ let v={w,h,globe:region==='Globe',wrap:['NA','AS','OC'].includes(region),z:1,lon:12,lat:16};
+ if(!v.globe){
+  let [l,b,r,t]=bounds[region];
+  v.lon=(l+r)/2;v.lat=(b+t)/2;
+  v.aspect=region==='World'?1.12:region==='EU'?1.45:1.18;
+  v.scale=Math.min((w-24)/(r-l),(h-26)/(t-b)/v.aspect)
+ }
+ return v
+}
+function updateView(v){
+ if(v.globe){v.sin=Math.sin(v.lat*R);v.cos=Math.cos(v.lat*R);v.rad=radius(v)}
+ else{v.s=v.scale*v.z;v.sy=v.s*v.aspect}
+}
+function pieceImage(k,w,h){
+ let c=canvas(w,h),x=c.getContext('2d'),a=center(k),paths=P[k].polygons.map(pathFrom);
+ let parts=paths.filter((p,i)=>!i||Math.abs(wrap(p.l-a[0]))<24&&Math.abs(p.b-a[1])<20);
+ let aspect=region==='EU'?1.45:1.18,lo=Infinity,hi=-Infinity,t=Infinity,b=-Infinity;
+ for(let p of parts){
+  p.dx=360*Math.round((a[0]-p.l)/360);
+  lo=Math.min(lo,p.l+p.dx);hi=Math.max(hi,p.r+p.dx);t=Math.min(t,p.t);b=Math.max(b,p.b)
+ }
+ let s=Math.min((w-8)/Math.max(.0001,hi-lo),(h-8)/Math.max(.0001,(b-t)*aspect));
+ x.fillStyle='#14796a';for(let p of parts){x.setTransform(s,0,0,-s*aspect,w/2+s*(p.dx-(hi+lo)/2),h/2+s*aspect*(b+t)/2);x.fill(p.path,'evenodd')}
+ return c
+}
+function drawLand(v){
+ const aa=v.globe?1:2,w=v.w*aa,h=v.h*aa;
+ let rgba=new Uint8ClampedArray(w*h*4),ids;
+ if(v.globe)ids=v.ids=new Uint8Array(w*h);
+ if(v.globe){
+  let tex=globeTexture();
+  for(let y=0,i=0;y<h;y++){
+   let Y=(h/2-y)/v.rad;
+   for(let x=0;x<w;x++,i++){
+    let X=(x-w/2)/v.rad,z=1-X*X-Y*Y;
+    if(z<0){ids[i]=255;continue}
+    let Z=Math.sqrt(z),lon=v.lon+Math.atan2(X,v.cos*Z-v.sin*Y)/R,lat=Math.asin(clamp(v.cos*Y+v.sin*Z,-1,1))/R;
+    ids[i]=tex[clamp(Math.floor((90-lat)*texScale),0,180*texScale-1)*360*texScale+Math.floor((wrap(lon)+180)*texScale)]
+   }
+  }
+ }else{
+  ids=raster(w,h,v.s*aa,v.sy*aa,v.lon,v.lat,v.wrap,v.detail,region==='Globe');
+  v.ids=new Uint8Array(v.w*v.h);
+  for(let y=0;y<v.h;y++)for(let x=0;x<v.w;x++)v.ids[y*v.w+x]=ids[(y*aa+1)*w+x*aa+1]
+ }
+ const colors=codes.map((k,i)=>!i?[199,227,231]:!g.valid.has(k)?[197,212,201]:g.placed.has(k)?[116,193,165]:[250,245,222]);
+ colors[250]=[197,212,201];colors[255]=[22,56,66];
+ let unplaced=codes.map(k=>g.valid.has(k)&&!g.placed.has(k));
+ let boundsById=v.boxes={};
+ for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){
+  let id=ids[i],col=colors[id]||colors[0],edge=(x&&ids[i-1]!==id)?ids[i-1]:(y&&ids[i-w]!==id)?ids[i-w]:id;
+  if(edge!==id){
+   if(mode===2&&unplaced[id]&&unplaced[edge]){if(guides)col=[202,195,165]}
+   else col=aa===1?[117,148,140]:[62,103,99]
+  }else if(!id&&!v.globe&&((v.s>=2&&Math.abs(((x-w/2)/aa+v.lon*v.s)%(20*v.s))<.8)||(v.sy>=2&&Math.abs(((y-h/2)/aa-v.lat*v.sy)%(20*v.sy))<.8)))col=[178,214,219];
+  if(id&&id<codes.length){
+   let box=boundsById[id]||(boundsById[id]=[x,y,x,y]);if(x<box[0])box[0]=x;if(x>box[2])box[2]=x;box[3]=y
+  }
+  rgba[i*4]=col[0];rgba[i*4+1]=col[1];rgba[i*4+2]=col[2];rgba[i*4+3]=255
+ }
+ let frame=new ImageData(rgba,w,h);
+ if(aa===1)v.x.putImageData(frame,0,0);
+ else{
+  let big=canvas(w,h);big.getContext('2d').putImageData(frame,0,0);
+  v.x.drawImage(big,0,0,v.w,v.h);
+  for(let b of vals(boundsById))for(let i=0;i<4;i++)b[i]=Math.floor(b[i]/aa)
+ }
+}
+function line(v,points,close=false){
+ let path=new Path2D(),prev,seen=false;
+ for(let pt of points){
+  let q=proj(v,pt);if(q)seen=true;else if(close)q=proj(v,pt,true);
+  if(q){if(!prev||(!close&&dist(q,prev)>v.w*.65))path.moveTo(...q);else path.lineTo(...q)}
+  prev=q
+ }
+ if(close)path.closePath();return seen?path:null
+}
+function circle(x,p,r,fill,stroke,width=1){
+ x.beginPath();x.arc(...p,r,0,2*PI);
+ if(fill){x.fillStyle=fill;x.fill()}
+ if(stroke){x.lineWidth=width;x.strokeStyle=stroke;x.stroke()}
+}
+function peak(x,p,s,active){
+ let [a,b]=p;x.save();x.translate(a,b);x.scale(s,s);
+ let poly=(color,...pts)=>{x.fillStyle=color;x.beginPath();for(let q of pts)x.lineTo(...q);x.closePath();x.fill()};
+ poly('#fff9e6',[-1.26,.7],[0,-1.3],[1.26,.7]);
+ poly(active?'#cb5223':'#a06438',[-1,.55],[0,-1],[1,.55]);
+ poly(active?'#903010':'#623f31',[0,-1],[.14,.55],[1,.55]);
+ poly('#fff9e6',[-.43,-.32],[0,-1],[.43,-.32],[0,-.55]);x.restore()
+}
+function ridge(x,r,active){
+ x.fillStyle=active?'#f29743cb':'#c0834880';x.strokeStyle=active?'#bc461b':'#a5714b';x.lineWidth=active?2.5:1;
+ for(let p of r.paths){x.fill(p,'evenodd');x.stroke(p)}
+ for(let p of r.icons)peak(x,p,active?8:r.size,active)
+}
+function layers(v){
+ let x=v.x,s=metric(v),oce=region==='OC';v.pins=[];v.hot=[];v.rivers=[];v.ranges=[];
+ function trigger(pt,ll,key,r){if(!v.detail&&visible(v,pt))v.hot.push({pt,ll,key,r})}
+ if(mode===6){
+  x.strokeStyle='#c4bfa8';x.lineWidth=1;
+  for(let path of D.stateLines){let q=line(v,path);if(q)x.stroke(q)}
+  for(let [k,c] of entries(D.cities))v.pins.push({k,pt:proj(v,c.point),c:'#be5229',r:7})
+ }else if(mode===3){
+  let used=[];
+  for(let k of g.all){
+   let f=D.features[k],pt=proj(v,f.point);
+   if(f.kind==='Ranges'){
+    let r={k,paths:[],icons:[],size:v.w<550?5:7};
+    for(let poly of f.footprint){
+     let p=line(v,poly[0],true);if(!p)continue;
+     for(let hole of poly.slice(1)){let h=line(v,hole,true);if(h)p.addPath(h)}
+     r.paths.push(p)
+    }
+    if(!r.paths.length)continue;
+    for(let ll of f.icons){
+     let q=proj(v,ll);if(!visible(v,q))continue;
+     if(used.some(u=>dist(u,q)<(r.icons.length?3.65*r.size:7)))continue;
+     r.icons.push(q);used.push(q)
+    }
+    v.ranges.push(r);ridge(x,r,false);
+    let lons=f.footprint[0][0].map(q=>q[0]);
+    if(s<32&&(Math.max(...lons)-Math.min(...lons))*s<65)trigger(pt,f.point,null,33);
+    continue
+   }
+   if(f.lines)for(let seg of f.lines){let path=line(v,seg);if(path)v.rivers.push({k,path})}
+   if(visible(v,pt,10)){
+    v.pins.push({k,pt,c:types[f.kind],r:oce?7:g.obj.kind==='Ranges'?3:5});
+    if(['Lakes','Volcanoes'].includes(f.kind)&&s<50)trigger(pt,f.point,null,33)
+   }
+  }
+  x.strokeStyle=types.Rivers;x.lineWidth=2;for(let r of v.rivers)x.stroke(r.path)
+ }else{
+  for(let k of g.valid){
+   let ll=center(k),pt=proj(v,ll),size=Math.sqrt(P[k].area)*s;
+   if(!visible(v,pt,8))continue;
+   if(size<9||(!v.detail&&['VA','SM','MC','LI','AD','MT','SG'].includes(k)))v.pins.push({k,pt,c:'#376a72',r:oce?5:3.6});
+   if(size<(['World','Globe'].includes(region)?17:37))trigger(pt,ll,k,clamp(27+.72*size,35,51))
+  }
+ }
+ for(let p of v.pins){
+  if(oce&&!v.detail)circle(x,p.pt,p.r+3,null,'#fff');
+  circle(x,p.pt,p.r,g.placed.has(p.k)?'#13805e':p.c,'#fff')
+ }
+}
+function render(v){
+ updateView(v);v.base=canvas(v.w,v.h);v.x=v.base.getContext('2d');v.x.lineJoin='round';
+ drawLand(v);layers(v)
+}
+function pick(v,p){
+ if(!visible(v,p))return null;
+ let [x,y]=p,oce=region==='OC',pin=null,d=Infinity;
+ for(let a of v.pins){let n=dist(a.pt,p);if(n<d){d=n;pin=a.k}}
+ if(mode===6)return d<16?pin:null;
+ if(mode===3){
+  const terrain=()=>{
+   for(let r of v.ranges)if(r.paths.some(q=>v.x.isPointInPath(q,x,y,'evenodd')))return r.k;
+   v.x.lineWidth=oce?22:10;
+   for(let r of v.ranges)if(r.icons.some(q=>dist(q,p)<9)||r.paths.some(q=>v.x.isPointInStroke(q,x,y)))return r.k;
+   return null
+  };
+  if(g.obj.kind==='Ranges'){let hit=terrain();if(hit!=null)return hit}
+  if(oce){let best=Infinity,k;
+   for(let a of v.pins){let n=dist(a.pt,p);if(D.features[a.k].kind===g.obj.kind&&n<best){k=a.k;best=n}}
+   if(best<=22&&(d>6||best-d<8))return k
+  }
+  if(d<=(oce?20:10))return pin;
+  v.x.lineWidth=oce?32:14;for(let r of v.rivers)if(v.x.isPointInStroke(r.path,x,y))return r.k;
+  return terrain()
+ }
+ if(oce&&v.detail&&v.focus&&dist(p,[v.w/2,v.h/2])<=22)return v.focus;
+ if(d<=(oce||v.detail?6:4))return pin;
+ let k=codes[v.ids[Math.floor(y)*v.w+Math.floor(x)]];
+ return g.valid.has(k)?k:oce&&d<22?pin:null
+}
+
+function applyFlag(x,k,w,h,im){
+ if(!im?.naturalWidth)return;
+ x.save();if(h>w*1.15){x.translate(w,0);x.rotate(PI/2);x.drawImage(im,0,0,h,w)}else x.drawImage(im,0,0,w,h);x.restore()
+}
+function highlight(x,v,k){
+ if(k==null)return;
+ if(mode===3||mode===6){
+  for(let r of v.ranges)if(r.k===k)ridge(x,r,true);
+  x.strokeStyle='#d55727';x.lineWidth=4;for(let r of v.rivers)if(r.k===k)x.stroke(r.path);
+  for(let a of v.pins)if(a.k===k)circle(x,a.pt,11,null,'#c84619',3);
+  return
+ }
+ let id=codes.indexOf(k),b=v.boxes[id];
+ if(b){
+  let [l,t,r,bot]=b,w=r-l+1,h=bot-t+1,layer=canvas(w,h),z=layer.getContext('2d');
+  z.fillStyle='#2ba993';z.fillRect(0,0,w,h);
+  if(mode===0){
+   applyFlag(z,k,w,h,g.img);
+   if(!v.globe&&!v.detail&&['US','FR','NO','NL','DK','GB','RU','ES','CL','AU','NZ','PT'].includes(k)){
+    let poly=P[k].polygons[0][0].map(pt=>proj(v,pt)),xx=poly.map(p=>p[0]),yy=poly.map(p=>p[1]),a=Math.min(...xx),c=Math.min(...yy);
+    z.save();z.translate(a-l,c-t);applyFlag(z,k,Math.max(...xx)-a,Math.max(...yy)-c,g.img);z.restore()
+   }
+  }
+  let pix=z.getImageData(0,0,w,h);
+  for(let y=0,n=3;y<h;y++)for(let i=0;i<w;i++,n+=4)if(v.ids[(y+t)*v.w+i+l]!==id)pix.data[n]=0;
+  z.putImageData(pix,0,0);x.drawImage(layer,l,t)
+ }
+ let pin=v.pins.find(p=>p.k===k);
+ if(pin){
+  circle(x,pin.pt,9,'#fff','#0e6d61',2);
+  if(mode===0&&g.img?.naturalWidth)x.drawImage(g.img,pin.pt[0]-7,pin.pt[1]-5,14,10);
+  else circle(x,pin.pt,5,'#168876')
+ }
+}
+function marks(x,v){
+ if(g.solved&&mode===3&&g.obj.kind==='Ranges')return;
+ for(let ll of g.solved?[g.point]:g.candidates){let p=proj(v,ll);if(visible(v,p))circle(x,p,13,null,'#d95728',3)}
+}
+function paint(){
+ if(!g||!view?.base||$('play').hidden)return;
+ ctx.drawImage(view.base,0,0);
+ if(g.solved||(!lens&&mode!==2))highlight(ctx,view,g.solved?g.k:hover);
+ marks(ctx,view);
+ if(lens){
+  let [x,y]=lens.anchor,r=lens.w/2;
+  ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,2*PI);ctx.clip();ctx.translate(x-r,y-r);ctx.drawImage(lens.base,0,0);
+  if(mode!==2)highlight(ctx,lens,hover);marks(ctx,lens);ctx.restore();
+  circle(ctx,lens.anchor,r-2,null,'#153e40',4);circle(ctx,lens.anchor,r-5,null,'#fff',2);
+  let left=clamp(x-44,0,view.w-88),top=clamp(y+r+20<view.h?y+r-10:y-r-12,2,view.h-26);
+  ctx.fillStyle='#143a3d';ctx.beginPath();ctx.roundRect(left,top,88,23,10);ctx.fill();ctx.font='600 12px system-ui';ctx.fillStyle='white';ctx.textAlign='center';ctx.fillText('Lens '+(lens.s/metric(view)).toFixed(1)+'×',left+44,top+16)
+ }
+ $('mapname').textContent=reg[region]+'   ·   '+view.z.toFixed(1)+'×'
+}
+let lensTimer,lensStart,lensPos,lastPointer;
+function closeLens(){clearTimeout(lensTimer);lensTimer=null;lensStart=null;lens=null}
+function rebuild(){
+ closeLens();hover=null;render(view);paint();if(dragging&&lastPointer)ghost(lastPointer)
+}
+function resize(reset=false){
+ if(!g||$('play').hidden)return;
+ let w=Math.round(C.clientWidth),h=Math.round(C.clientHeight);
+ if(!w||!h||!reset&&C.width===w&&C.height===h)return;
+ let prev=view;C.width=w;C.height=h;view=newView(w,h);
+ if(prev&&!reset){view.lon=prev.lon;view.lat=prev.lat;view.z=prev.z}rebuild()
+}
+function pan(dx,dy){
+ let v=view;v.lon-=dx/metric(v);v.lat=clamp(v.lat+dy/(v.globe?metric(v):v.sy),-90,90);
+ v.lon=v.globe?wrap(v.lon):clamp(v.lon,-180,v.wrap?220:180);rebuild()
+}
+function zoom(f,p=[view.w/2,view.h/2]){
+ let v=view,z=clamp(v.z*f,1,12);
+ if(z===1&&!v.globe)return resize(true);
+ let fac=v.z/z-1;v.z=z;pan((p[0]-v.w/2)*fac,(p[1]-v.h/2)*fac)
+}
+function focusChoices(){
+ let v=view=newView(C.width,C.height),pts=g.candidates;
+ let lons=pts.map(p=>g.point[0]+wrap(p[0]-g.point[0])),lats=pts.map(p=>p[1]),lo=Math.min(...lons),hi=Math.max(...lons),b=Math.min(...lats),t=Math.max(...lats);
+ if(v.globe){
+  let a=0,c=0,z=0;for(let [x,y] of pts){a+=Math.cos(y*R)*Math.cos(x*R);c+=Math.cos(y*R)*Math.sin(x*R);z+=Math.sin(y*R)}
+  v.lon=Math.atan2(c,a)/R;v.lat=Math.atan2(z,hypot(a,c))/R;v.z=clamp(35/Math.max(1,...pts.map(geoDist)),1,10)
+ }else if(v.wrap||lo>=-180&&hi<=180){
+  v.lon=(lo+hi)/2;v.lat=(t+b)/2;v.z=clamp(.72*Math.min(v.w/Math.max(1,hi-lo),v.h/Math.max(1,t-b)/v.aspect)/v.scale,1,10)
+ }
+ rebuild()
+}
+function nearby(p){
+ let best=Infinity,spot;
+ for(let a of view.hot){let d=dist(p,a.pt);if(d<best&&d<a.r){spot=a;best=d}}return spot
+}
+function insideLens(p){return lens&&dist(p,lens.anchor)<lens.w/2}
+function local(v,p){return v===lens?[p[0]-v.anchor[0]+v.w/2,p[1]-v.anchor[1]+v.h/2]:p}
+function openLens(){
+ lensTimer=null;
+ if(!g||g.solved||!lensOn||!lensPos||!visible(view,lensPos))return;
+ let spot=nearby(lensPos);if(!spot)return;
+ let {pt,ll,key}=spot,orig=metric(view),aspect=1/Math.max(.42,Math.cos(ll[1]*R)),target=orig>=6?46:19;
+ if(key){
+  let size=Math.sqrt(P[key].area);target=62/Math.max(.005,size);
+  if('AL ME MK XK SI RS BA HR BG GR HU RO MD'.split(' ').includes(key))target=orig>=6?24:13;
+  else if(size>.5&&orig<6)target=Math.min(target,14);
+  if(size<.5){
+   let parts=(D.detail[key]||P[key].polygons).map(poly=>poly[0].map(q=>hypot(wrap(q[0]-ll[0]),(q[1]-ll[1])*aspect))).sort((a,b)=>Math.min(...a)-Math.min(...b));
+   target=Math.min(target,99/Math.max(.0001,...parts[0]))
+  }
+ }
+ let r=Math.min(120,Math.floor(Math.min(view.w,view.h)*.34));
+ lens={detail:true,anchor:pt,focus:key,lon:ll[0],lat:ll[1],wrap:true,w:2*r,h:2*r,z:1,scale:Math.max(orig*2.6,Math.min(target,13000)*r/120),aspect};
+ render(lens);hover=pick(lens,local(lens,lensPos));paint();if(dragging&&lastPointer)ghost(lastPointer)
+}
+function track(p,touch=false){
+ if(!g||g.solved||!view)return;
+ let changed=false;
+ if(lens&&!insideLens(p)){closeLens();changed=true}
+ if(!lens&&lensOn&&mode!==6){
+  if(visible(view,p)&&nearby(p)){
+   lensPos=p;if(lensTimer&&dist(p,lensStart)>14)closeLens();
+   if(!lensTimer){lensStart=p;lensTimer=setTimeout(openLens,touch?280:115)}
+  }else closeLens()
+ }
+ let v=lens||view,k=pick(v,local(v,p));if(hover!==k||changed){hover=k;paint()}
+}
+function drop(p){
+ if(!g||g.solved||!visible(view,p))return;
+ let v=insideLens(p)?lens:view,q=local(v,p),k=pick(v,q);
+ if(g.candidates.length){
+  let nearest=g.candidates.map((ll,i)=>[proj(v,ll),i]).filter(([a])=>a).map(([a,i])=>[dist(a,q),i]).sort((a,b)=>a[0]-b[0])[0];
+  if(nearest?.[0]<=13){if(nearest[1]===0)k=g.k;else if(k==null){feedback('Try another orange circle.',true);return}}
+ }
+ if(mode===2){
+  let target=proj(v,g.point),ocean=region==='OC',radius=clamp(9+Math.sqrt(g.obj.area)*v.s*.14,ocean?24:11,28),pad=ocean?14:7;
+  let near=dist(q,target)<=radius,id=codes.indexOf(g.k);
+  for(let y=Math.max(0,Math.round(q[1])-pad);!near&&y<=Math.min(v.h-1,q[1]+pad);y++)
+   for(let x=Math.max(0,Math.round(q[0])-pad);x<=Math.min(v.w-1,q[0]+pad);x++)if(v.ids[y*v.w+x]===id){near=true;break}
+  if(near&&!(ocean&&k&&k!==g.k&&v.pins.some(a=>a.k===k&&dist(a.pt,q)<9)))k=g.k;
+  if(k==null){g.used=true;feedback('Try lining up the coast or switching on borders.',true)}
+ }
+ if(k==null&&mode===3)feedback('Try a range, marker or river. Hold near a small feature to magnify it.',true);
+ answer(k)
+}
+function ghost(e){
+ let c=$('drag'),x=c.getContext('2d'),v=lens||view,offX=12,offY=12;c.hidden=false;
+ if(mode===2){
+  let halfX=Math.min(740,v.w),halfY=Math.min(570,v.h);
+  c.width=2*halfX;c.height=2*halfY;offX=-halfX;offY=-halfY;
+  let [a,b]=g.point;
+  for(let poly of (v.detail&&D.detail[g.k])||g.obj.polygons){
+   let path=new Path2D();
+   for(let ring of poly){
+    for(let j=0;j<ring.length;j++){
+     let [lon,lat]=ring[j],u=halfX+wrap(lon-a)*v.s,t=halfY+(b-lat)*v.sy;
+     if(j)path.lineTo(u,t);else path.moveTo(u,t)
+    }
+    path.closePath()
+   }
+   x.fillStyle='#0e866fa6';x.strokeStyle='#164e48';x.fill(path,'evenodd');x.stroke(path)
+  }
+  circle(x,[halfX,halfY],4,'white','#106a60',2)
+ }else if(g.img?.naturalWidth){
+  c.width=74;c.height=mode===0?55:74;x.drawImage(g.img,0,0,c.width,c.height)
+ }else{
+  c.width=160;c.height=38;x.fillStyle='#16685a';x.fillRect(0,0,160,38);x.font='bold 14px system-ui';x.textAlign='center';x.fillStyle='white';x.fillText(g.obj.name,80,24,150)
+ }
+ c.style.transform='translate('+(e.clientX+offX)+'px,'+(e.clientY+offY)+'px)'
+}
+
+const pointers=new Map();
+let origin,moved=false,pinch=0,hold=false;
+function pos(e){let r=C.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+function clearInput(){
+ closeLens();pointers.clear();dragging=false;origin=null;pinch=0;moved=false;hold=false;hover=null;lastPointer=null;$('drag').hidden=true
+}
+$('item').onpointerdown=e=>{
+ if(!g||g.solved||e.button!==0)return;
+ e.preventDefault();$('item').setPointerCapture(e.pointerId);dragging=e.pointerId;lastPointer=e;ghost(e)
+};
+$('item').onpointermove=e=>{
+ if(dragging!==e.pointerId)return;lastPointer=e;track(pos(e),e.pointerType==='touch');ghost(e)
+};
+$('item').onpointerup=e=>{
+ if(dragging!==e.pointerId)return;dragging=false;$('drag').hidden=true;drop(pos(e));
+ if(!g.solved){closeLens();hover=null;paint()}
+};
+function cancel(){clearInput();paint()}
+$('item').onpointercancel=cancel;C.onpointercancel=cancel;
+C.onpointerdown=e=>{
+ if(e.button!==0||!g)return;
+ C.setPointerCapture(e.pointerId);
+ let p=pos(e);pointers.set(e.pointerId,p);
+ if(pointers.size===1){
+  origin=p;moved=false;hold=!!insideLens(p);track(p,e.pointerType==='touch')
+ }else{moved=true;closeLens();pinch=dist(...pointers.values())}
+};
+C.onpointermove=e=>{
+ let p=pos(e);
+ if(!pointers.has(e.pointerId)){if(!dragging&&e.pointerType!=='touch')track(p);return}
+ let prev=pointers.get(e.pointerId);pointers.set(e.pointerId,p);
+ if(pointers.size>1){
+  let [a,b]=pointers.values(),d=dist(a,b);if(pinch>5&&d>5)zoom(d/pinch,[(a[0]+b[0])/2,(a[1]+b[1])/2]);pinch=d;return
+ }
+ if(lens&&e.pointerType==='touch')hold=true;
+ if(hold){moved=true;track(p,true);return}
+ if(moved||dist(p,origin)>5){moved=true;pan(p[0]-prev[0],p[1]-prev[1])}
+};
+C.onpointerup=e=>{
+ if(!pointers.has(e.pointerId))return;
+ pointers.delete(e.pointerId);
+ if(!pointers.size){
+  if(!moved||hold)drop(pos(e));
+  if(e.pointerType==='touch'){closeLens();hover=null;paint()}
+  hold=false;moved=false;pinch=0
+ }
+};
+C.onpointerleave=()=>{if(!pointers.size&&!dragging){closeLens();hover=null;paint()}};
+C.addEventListener('wheel',e=>{if(!g)return;e.preventDefault();zoom(e.deltaY<0?1.28:1/1.28,pos(e))},{passive:false});
+$('plus').onclick=()=>zoom(1.45);$('minus').onclick=()=>zoom(1/1.45);$('reset').onclick=()=>resize(true);
+$('guideBtn').onclick=()=>{guides=!guides;updateControls();rebuild()};
+$('lensBtn').onclick=()=>{lensOn=!lensOn;updateControls();closeLens();hover=null;paint()};
+$('begin').onclick=()=>start();$('exit').onclick=home;$('next').onclick=next;$('skip').onclick=skip;$('hint').onclick=()=>hint();
+$('newround').onclick=()=>start();$('retry').onclick=()=>g.miss.length?start(g.miss):home();
+$('help').onclick=()=>$('instructions').showModal();$('closeHelp').onclick=()=>$('instructions').close();
+document.addEventListener('keydown',e=>{
+ if($('instructions').open||!g)return;
+ if(e.key==='Escape'){home();return}
+ if($('play').hidden)return;
+ if(e.key==='Enter'&&g.solved){e.preventDefault();next();return}
+ let moves={ArrowLeft:[70,0],ArrowRight:[-70,0],ArrowUp:[0,70],ArrowDown:[0,-70]};
+ if(moves[e.key]){e.preventDefault();pan(...moves[e.key])}
+ if(['+','=','-'].includes(e.key))zoom(e.key==='-'?1/1.4:1.4);
+ if(e.key.toLowerCase()==='m'&&mode!==6)$('lensBtn').click()
+});
+new ResizeObserver(()=>resize()).observe($('stage'));
+function availability(text,pending=false){$('availability').textContent=text;$('availability').classList.toggle('pending',pending)}
+async function boot(){
+ let embedded=$('atlas-data');
+ try{
+  if(embedded){init(JSON.parse(embedded.textContent));embedded.remove();availability('Offline edition')}
+  else{
+   let file=await fetch('./TerraAtlas.json');if(!file.ok)throw Error('Missing data');init(await file.json());availability('Web edition');
+   if('serviceWorker' in navigator&&location.protocol!=='file:'){
+    availability('Saving offline…',true);
+    navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>availability('Ready offline')).catch(()=>availability('Web edition'))
+   }
+  }
+ }catch(error){
+  $('loading').querySelector('h2').textContent='Open game data';
+  $('status').textContent='Select TerraAtlas.json from the game folder to start.';
+  $('pack').hidden=false;console.error(error)
+ }
+}
+$('pack').onchange=async e=>{try{init(JSON.parse(await e.target.files[0].text()));availability('Local data')}catch(error){$('status').textContent=error.message}};
+boot();
+</script>
+</body>
+</html>
